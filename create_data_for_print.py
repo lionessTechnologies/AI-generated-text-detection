@@ -110,18 +110,18 @@ def main():
     bin_names = list(full_bins.keys())
 
     t1_data = {'Average Length': {}}
-    bin_counts = {}  # <--- הוספנו כאן מילון לשמירת כמויות
+    bin_counts = {}  # <--- Added dictionary here to store counts
     for alg in algorithms:
         t1_data[alg] = {}
 
     for b_name in bin_names:
         b_df_full = full_bins[b_name]
 
-        # חישוב ושמירה של ה-Items per Class באופן דינאמי
+        # Dynamically calculating and saving the Items per Class
         h_count_class = len(b_df_full[b_df_full['Type'] == 'Human'])
         bin_counts[b_name] = h_count_class
 
-        # חישוב אורך ממוצע עבור 100% מהנתונים
+        # Calculating average length for 100% of the data
         h_len = b_df_full[b_df_full['Type'] == 'Human']['Length (bytes)'].mean()
         g_len = b_df_full[b_df_full['Type'] == 'GPT']['Length (bytes)'].mean()
         t1_data['Average Length'][b_name] = (f"{h_len:.0f}", f"{g_len:.0f}")
@@ -134,7 +134,7 @@ def main():
             if h_count < min_texts_required or g_count < min_texts_required:
                 t1_data[alg][b_name] = ("-", "-")
             else:
-                # חישוב יחס דחיסה ממוצע עבור 100% מהנתונים
+                # Calculating average compression ratio for 100% of the data
                 h_comp = b_df_alg_full[b_df_alg_full['Type'] == 'Human'][alg].mean()
                 g_comp = b_df_alg_full[b_df_alg_full['Type'] == 'GPT'][alg].mean()
                 t1_data[alg][b_name] = (f"{h_comp:.1f}\\%", f"{g_comp:.1f}\\%")
@@ -164,7 +164,7 @@ def main():
     print(f"Train set: {len(df_train)} samples")
     print(f"Test set:  {len(df_test)} samples")
 
-    # יצירת ה-bins רק עבור ה-Test set בשביל ה-Accuracy וה-F1 (Table 2)
+    # Creating the bins only for the Test set for Accuracy and F1 (Table 2)
     test_bins = {}
     for b_name in bin_names:
         if b_name == '0-MAX':
@@ -250,7 +250,7 @@ def main():
             acc_b = accuracy_score(y_true, preds_both)
             f1_b = f1_score(y_true, preds_both, zero_division=0)
 
-            # חישוב יחסי הדחיסה מתוך 100% מהנתונים (df המקורי)
+            # Calculating compression ratios from 100% of the data (original df)
             df_full_clean = df.dropna(subset=[alg])
             avg_comp = df_full_clean[alg].mean()
             gpt_comp = df_full_clean[df_full_clean['Type'] == 'GPT'][alg].mean()
@@ -283,7 +283,7 @@ def main():
         'alg_results': alg_results,
         'models': models,
         'bin_names': bin_names,
-        'bin_counts': bin_counts,  # <--- הוספנו את הייצוא כאן
+        'bin_counts': bin_counts,  # <--- Added the export here
         'algorithms': algorithms,
         'num_train': len(df_train),
         'num_test': len(df_test),
