@@ -206,7 +206,7 @@ def main():
         for res in sorted_results:
             alg_name = escape_latex(clean_name(res['alg']))
 
-            # שליפת נתוני הדחיסה, שימוש ב-get כדי לא להקריס במקרה שהמפתח חסר
+            # Extracting compression data, using 'get' to avoid crashing if the key is missing
             comp = res.get('avg_comp', 0.0)
             gpt_comp = res.get('gpt_comp', 0.0)
             human_comp = res.get('human_comp', 0.0)
@@ -218,7 +218,7 @@ def main():
 
             latex_str += f"{alg_name} & {comp:.1f} & {gpt_comp:.1f} & {human_comp:.1f} & {acc_c:.3f} & {f1_c:.3f} & {acc_b:.3f} & {f1_b:.3f} \\\\\n"
 
-        # הוספת שורת ה-R^2 המורחבת בתחתית
+        # Adding the extended R^2 row at the bottom
         latex_str += r"""\midrule
 \multicolumn{4}{l}{\textbf{$R^2$ Correlation (Metric vs. Avg. Comp)}} & \textbf{""" + f"{r_squared_acc_c:.4f}" + r"""} & \textbf{""" + f"{r_squared_f1_c:.4f}" + r"""} & \textbf{""" + f"{r_squared_acc:.4f}" + r"""} & \textbf{""" + f"{r_squared_f1:.4f}" + r"""} \\
 \bottomrule

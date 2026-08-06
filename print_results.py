@@ -94,7 +94,7 @@ def main():
     num_test = data['num_test']
 
     # ==============================================================
-    # 1. GENERATE VISUAL GRAPHS (exp_graphs) - תמונות בודדות
+    # 1. GENERATE VISUAL GRAPHS (exp_graphs) - Individual images
     # ==============================================================
     print("\nGenerating visual graphs...")
     for res in alg_results:
@@ -124,7 +124,7 @@ def main():
         print(f"- Saved individual graph for {display_alg} at: {save_name}")
 
     # ==============================================================
-    # 1.B GENERATE COMBINED SPLIT GRAPHS (CHUNKS OF 4) - תמונות מרובות
+    # 1.B GENERATE COMBINED SPLIT GRAPHS (CHUNKS OF 4) - Multiple images
     # ==============================================================
     if alg_results:
         chunk_size = 3
@@ -243,7 +243,7 @@ def main():
         h_len = t1_data['Average Length'][b][0]
         g_len = t1_data['Average Length'][b][1]
 
-        # חיפוש דינאמי של כמות הפריטים מהנתונים השמורים.
+        # Dynamic search for the number of items from the saved data.
         items_count = "N/A"
         if 'bin_counts' in data:
             items_count = data['bin_counts'].get(b, "N/A")
@@ -255,7 +255,7 @@ def main():
         latex_t3 += f"{bin_clean} & {items_count} & {h_len} & {g_len} \\\\\n"
 
     latex_t3 += "\\hline\n\\end{tabular}\n"
-    # הוספת sloppypar לכותרת
+    # Adding sloppypar to the caption
     latex_t3 += "\\caption{\n\\begin{sloppypar}\nDataset Statistics. Data sources: reddit\\_eli5, open\\_qa, wiki\\_csai, finance, medicine, arxiv\\_csv\\_real, human, arxiv\\_csv\\_chatgpt, arxiv\\_csv\\_galactica, arxiv\\_csv\\_gpt2, ai\n\\end{sloppypar}\n}\n"
     latex_t3 += "\\label{tab:dataset_stats}\n\\end{table}\n"
 
