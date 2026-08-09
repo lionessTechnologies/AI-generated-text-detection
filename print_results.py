@@ -3,6 +3,7 @@ import numpy as np
 import os
 import pickle
 import matplotlib.pyplot as plt
+import re
 
 
 def escape_latex(text):
@@ -15,6 +16,20 @@ def clean_name(text):
     if idx != -1:
         text = text[:idx]
     return text.strip()
+
+
+def to_float(val):
+    """
+    Helper function to safely extract the number from the string
+    """
+    try:
+        val_str = str(val).replace(',', '')
+        match = re.search(r'[-+]?\d*\.?\d+', val_str)
+        if match:
+            return float(match.group())
+    except Exception:
+        pass
+    return None
 
 
 def draw_plot(ax, df_plot, alg_name, model, mode, acc, f1, y_ticks_pos='left'):
@@ -172,78 +187,190 @@ def main():
     algs_t2_sorted = sorted(algorithms, key=lambda x: alg_acc_both.get(x, 0), reverse=False)
 
     header_bins = [escape_latex(b) for b in bin_names]
-    col_def1 = "|l|c|" + "c|" * len(bin_names)
+
+    # --- Calculate the minimum for Table 1 (Best results) ---
+    best_t1_h, best_t1_g = {}, {}
+    for b in bin_names:
+        h_vals = [to_float(t1_data[alg][b][0]) for alg in algorithms]
+        g_vals = [to_float(t1_data[alg][b][1]) for alg in algorithms]
+
+        h_vals = [v for v in h_vals if v is not None]
+        g_vals = [v for v in g_vals if v is not None]
+
+        best_t1_h[b] = min(h_vals) if h_vals else None
+        best_t1_g[b] = min(g_vals) if g_vals else None
+    # ---------------------------------------------------------
+
+    col_def1 = "l c " + "c " * len(bin_names)
 
     latex_t1 = "\\begin{table*}[t]\n\\centering\n"
-    latex_t1 += f"\\begin{{tabular}}{{{col_def1}}}\n\\hline\n"
+    latex_t1 += "\\renewcommand{\\arraystretch}{1.4}\n"
+    latex_t1 += "\\setlength{\\tabcolsep}{12pt}\n"
+    latex_t1 += f"\\begin{{tabular}}{{{col_def1.strip()}}}\n\\toprule\n"
+
     latex_t1 += "\\textbf{Algorithm / Metric} & \\textbf{Source} & " + " & ".join(
-        [f"\\textbf{{{b}}}" for b in header_bins]) + " \\\\\n\\hline\n"
+        [f"\\textbf{{{b}}}" for b in header_bins]) + " \\\\\n\\midrule\n"
 
-    h_lens = [t1_data['Average Length'][b][0] for b in bin_names]
-    g_lens = [t1_data['Average Length'][b][1] for b in bin_names]
+    h_lens = [str(t1_data['Average Length'][b][0]) for b in bin_names]
+    g_lens = [str(t1_data['Average Length'][b][1]) for b in bin_names]
     latex_t1 += "\\textbf{Avg. Text Length} & Human & " + " & ".join(h_lens) + " \\\\\n"
-    latex_t1 += " & AI & " + " & ".join(g_lens) + " \\\\\n\\hline\n"
+    latex_t1 += " & AI & " + " & ".join(g_lens) + " \\\\\n\\midrule\n"
 
-    for alg in algs_t1_sorted:
+    for idx, alg in enumerate(algs_t1_sorted):
         display_alg = clean_name(alg)
         alg_clean = escape_latex(display_alg)
-        h_comps = [t1_data[alg][b][0] for b in bin_names]
-        g_comps = [t1_data[alg][b][1] for b in bin_names]
+
+        h_comps, g_comps = [], []
+        for b in bin_names:
+            hv, gv = t1_data[alg][b][0], t1_data[alg][b][1]
+            fhv, fgv = to_float(hv), to_float(gv)
+
+            if fhv is not None and best_t1_h[b] is not None and abs(fhv - best_t1_h[b]) < 1e-6:
+                h_comps.append(f"\\textbf{{{hv}}}")
+            else:
+                h_comps.append(str(hv))
+
+            if fgv is not None and best_t1_g[b] is not None and abs(fgv - best_t1_g[b]) < 1e-6:
+                g_comps.append(f"\\textbf{{{gv}}}")
+            else:
+                g_comps.append(str(gv))
 
         latex_t1 += f"\\textbf{{{alg_clean}}} & Human & " + " & ".join(h_comps) + " \\\\\n"
-        latex_t1 += " & AI & " + " & ".join(g_comps) + " \\\\\n\\hline\n"
+        latex_t1 += " & AI & " + " & ".join(g_comps) + " \\\\\n"
 
-    latex_t1 += "\\end{tabular}\n"
+        # Add a separator line between algorithm blocks
+        if idx < len(algs_t1_sorted) - 1:
+            latex_t1 += "\\midrule\n"
+
+    latex_t1 += "\\bottomrule\n\\end{tabular}\n"
     latex_t1 += "\\caption{Average Text Length (bytes) and Compression Ratios in general (100\\%).}\n"
-    latex_t1 += "\\label{tab:comp_ratios}\n\\end{table*}\n"
+    latex_t1 += "\\label{tab:comp_ratios}\n"
+    latex_t1 += "\\end{table*}\n"
 
-    col_def2 = "|l|l|c|" + "c|" * len(bin_names)
+    # ==============================================================
+    # Table 2
+    # ==============================================================
+    # --- Calculate the maximum for Table 2 ---
+    best_t2_acc, best_t2_f1 = {}, {}
+    for b in bin_names:
+        a_vals, f_vals = [], []
+
+        a_vals.append(to_float(t2_data['Baseline']['Length Only'][b][0]))
+        f_vals.append(to_float(t2_data['Baseline']['Length Only'][b][1]))
+
+        for alg in algorithms:
+            if alg in t2_data:
+                a_vals.extend(
+                    [to_float(t2_data[alg]['Comp Only'][b][0]), to_float(t2_data[alg]['Comp + Length'][b][0])])
+                f_vals.extend(
+                    [to_float(t2_data[alg]['Comp Only'][b][1]), to_float(t2_data[alg]['Comp + Length'][b][1])])
+
+        a_vals = [v for v in a_vals if v is not None]
+        f_vals = [v for v in f_vals if v is not None]
+
+        best_t2_acc[b] = max(a_vals) if a_vals else None
+        best_t2_f1[b] = max(f_vals) if f_vals else None
+    # ----------------------------------
+
+    col_def2 = "l l c " + "c " * len(bin_names)
     num_data_cols = 3 + len(bin_names)
 
     latex_t2 = "\\begin{table*}[t]\n\\centering\n"
-    latex_t2 += f"\\begin{{tabular}}{{{col_def2}}}\n\\hline\n"
-    latex_t2 += "\\textbf{Algorithm} & \\textbf{Features} & \\textbf{Metric} & " + " & ".join(
-        [f"\\textbf{{{b}}}" for b in header_bins]) + " \\\\\n\\hline\n"
+    latex_t2 += "\\renewcommand{\\arraystretch}{1.4}\n"
+    latex_t2 += "\\setlength{\\tabcolsep}{12pt}\n"
+    latex_t2 += f"\\begin{{tabular}}{{{col_def2.strip()}}}\n\\toprule\n"
 
-    b_accs = [t2_data['Baseline']['Length Only'][b][0] for b in bin_names]
-    b_f1s = [t2_data['Baseline']['Length Only'][b][1] for b in bin_names]
+    latex_t2 += "\\textbf{Algorithm} & \\textbf{Features} & \\textbf{Metric} & " + " & ".join(
+        [f"\\textbf{{{b}}}" for b in header_bins]) + " \\\\\n\\midrule\n"
+
+    b_accs, b_f1s = [], []
+    for b in bin_names:
+        ba_val = t2_data['Baseline']['Length Only'][b][0]
+        bf_val = t2_data['Baseline']['Length Only'][b][1]
+        fba, fbf = to_float(ba_val), to_float(bf_val)
+
+        if fba is not None and best_t2_acc[b] is not None and abs(fba - best_t2_acc[b]) < 1e-6:
+            b_accs.append(f"\\textbf{{{ba_val}}}")
+        else:
+            b_accs.append(str(ba_val))
+
+        if fbf is not None and best_t2_f1[b] is not None and abs(fbf - best_t2_f1[b]) < 1e-6:
+            b_f1s.append(f"\\textbf{{{bf_val}}}")
+        else:
+            b_f1s.append(str(bf_val))
 
     latex_t2 += "\\textbf{Baseline} & Length Only & Acc & " + " & ".join(b_accs) + " \\\\\n"
-    latex_t2 += " & & F1 & " + " & ".join(b_f1s) + " \\\\\n\\hline\n"
+    latex_t2 += " & & F1 & " + " & ".join(b_f1s) + " \\\\\n\\midrule\n"
 
-    for alg in algs_t2_sorted:
+    for idx, alg in enumerate(algs_t2_sorted):
+        if alg not in t2_data: continue
+
         display_alg = clean_name(alg)
         alg_clean = escape_latex(display_alg)
 
-        c_accs = [t2_data[alg]['Comp Only'][b][0] for b in bin_names]
-        c_f1s = [t2_data[alg]['Comp Only'][b][1] for b in bin_names]
-        b_accs = [t2_data[alg]['Comp + Length'][b][0] for b in bin_names]
-        b_f1s = [t2_data[alg]['Comp + Length'][b][1] for b in bin_names]
+        c_accs, c_f1s, bc_accs, bc_f1s = [], [], [], []
+        for b in bin_names:
+            ca_v = t2_data[alg]['Comp Only'][b][0]
+            cf_v = t2_data[alg]['Comp Only'][b][1]
+            bca_v = t2_data[alg]['Comp + Length'][b][0]
+            bcf_v = t2_data[alg]['Comp + Length'][b][1]
+
+            fca, fcf = to_float(ca_v), to_float(cf_v)
+            fbca, fbcf = to_float(bca_v), to_float(bcf_v)
+
+            # Comp Only
+            if fca is not None and best_t2_acc[b] is not None and abs(fca - best_t2_acc[b]) < 1e-6:
+                c_accs.append(f"\\textbf{{{ca_v}}}")
+            else:
+                c_accs.append(str(ca_v))
+
+            if fcf is not None and best_t2_f1[b] is not None and abs(fcf - best_t2_f1[b]) < 1e-6:
+                c_f1s.append(f"\\textbf{{{cf_v}}}")
+            else:
+                c_f1s.append(str(cf_v))
+
+            # Comp + Length
+            if fbca is not None and best_t2_acc[b] is not None and abs(fbca - best_t2_acc[b]) < 1e-6:
+                bc_accs.append(f"\\textbf{{{bca_v}}}")
+            else:
+                bc_accs.append(str(bca_v))
+
+            if fbcf is not None and best_t2_f1[b] is not None and abs(fbcf - best_t2_f1[b]) < 1e-6:
+                bc_f1s.append(f"\\textbf{{{bcf_v}}}")
+            else:
+                bc_f1s.append(str(bcf_v))
 
         latex_t2 += f"\\textbf{{{alg_clean}}} & Comp Only & Acc & " + " & ".join(c_accs) + " \\\\\n"
         latex_t2 += " & & F1 & " + " & ".join(c_f1s) + " \\\\\n"
-        latex_t2 += f"\\cline{{2-{num_data_cols}}}\n"
+        latex_t2 += f"\\cmidrule(lr){{2-{num_data_cols}}}\n"
 
-        latex_t2 += " & Comp + Length & Acc & " + " & ".join(b_accs) + " \\\\\n"
-        latex_t2 += " & & F1 & " + " & ".join(b_f1s) + " \\\\\n\\hline\n"
+        latex_t2 += " & Comp + Length & Acc & " + " & ".join(bc_accs) + " \\\\\n"
+        latex_t2 += " & & F1 & " + " & ".join(bc_f1s) + " \\\\\n"
 
-    latex_t2 += "\\end{tabular}\n"
+        # Add a separator line between algorithm blocks
+        if idx < len(algs_t2_sorted) - 1:
+            latex_t2 += "\\midrule\n"
+
+    latex_t2 += "\\bottomrule\n\\end{tabular}\n"
     latex_t2 += "\\caption{Classification Performance. Models trained on just 0.1\\% of data.}\n"
-    latex_t2 += "\\label{tab:class_perf}\n\\end{table*}\n"
+    latex_t2 += "\\label{tab:class_perf}\n"
+    latex_t2 += "\\end{table*}\n"
 
     # ==============================================================
     # 3. GENERATE DATASET STATISTICS TABLE (Table 3)
     # ==============================================================
     latex_t3 = "\\begin{table}[h!]\n\\centering\n"
-    latex_t3 += "\\begin{tabular}{|l|c|c|c|}\n\\hline\n"
-    latex_t3 += "\\textbf{Length Bin} & \\textbf{Items per Class} & \\textbf{Avg Human Length} & \\textbf{Avg AI Length} \\\\\n\\hline\n"
+    latex_t3 += "\\renewcommand{\\arraystretch}{1.4}\n"
+    latex_t3 += "\\setlength{\\tabcolsep}{14pt}\n"
+    latex_t3 += "\\begin{tabular}{l c c c}\n\\toprule\n"
+
+    latex_t3 += "\\textbf{Length Bin} & \\textbf{Items per Class} & \\textbf{Avg Human Length} & \\textbf{Avg AI Length} \\\\\n\\midrule\n"
 
     for b in bin_names:
         bin_clean = escape_latex(b)
         h_len = t1_data['Average Length'][b][0]
         g_len = t1_data['Average Length'][b][1]
 
-        # Dynamic search for the number of items from the saved data.
         items_count = "N/A"
         if 'bin_counts' in data:
             items_count = data['bin_counts'].get(b, "N/A")
@@ -254,21 +381,21 @@ def main():
 
         latex_t3 += f"{bin_clean} & {items_count} & {h_len} & {g_len} \\\\\n"
 
-    latex_t3 += "\\hline\n\\end{tabular}\n"
-    # Adding sloppypar to the caption
+    latex_t3 += "\\bottomrule\n\\end{tabular}\n"
     latex_t3 += "\\caption{\n\\begin{sloppypar}\nDataset Statistics. Data sources: reddit\\_eli5, open\\_qa, wiki\\_csai, finance, medicine, arxiv\\_csv\\_real, human, arxiv\\_csv\\_chatgpt, arxiv\\_csv\\_galactica, arxiv\\_csv\\_gpt2, ai\n\\end{sloppypar}\n}\n"
-    latex_t3 += "\\label{tab:dataset_stats}\n\\end{table}\n"
+    latex_t3 += "\\label{tab:dataset_stats}\n"
+    latex_t3 += "\\end{table}\n"
 
     # ==============================================================
     # PRINT AND SAVE ALL TABLES
     # ==============================================================
     print("\n" + "=" * 60)
-    print("LATEX TABLE 1: LENGTH & COMPRESSION RATIOS")
+    print("LATEX TABLE 1: LENGTH & COMPRESSION RATIOS (Best = Bold)")
     print("=" * 60)
     print(latex_t1)
 
     print("\n" + "=" * 60)
-    print("LATEX TABLE 2: CLASSIFICATION METRICS")
+    print("LATEX TABLE 2: CLASSIFICATION METRICS (Best = Bold)")
     print("=" * 60)
     print(latex_t2)
 

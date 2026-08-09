@@ -192,10 +192,23 @@ def main():
         # Sort results by average compression ratio (ascending)
         sorted_results = sorted(alg_results, key=lambda x: x['avg_comp'])
 
+        # --- Find the best results to highlight (BOLD) ---
+        # For compression: minimum is best
+        best_avg_comp = min(res.get('avg_comp', 100.0) for res in sorted_results)
+        best_gpt_comp = min(res.get('gpt_comp', 100.0) for res in sorted_results)
+        best_human_comp = min(res.get('human_comp', 100.0) for res in sorted_results)
+
+        # For Accuracy and F1: maximum is best
+        best_acc_c = max(res.get('acc_c', 0.0) for res in sorted_results)
+        best_f1_c = max(res.get('f1_c', 0.0) for res in sorted_results)
+        best_acc_b = max(res.get('acc_b', 0.0) for res in sorted_results)
+        best_f1_b = max(res.get('f1_b', 0.0) for res in sorted_results)
+
+        # Create the table header without a caption at the top (as requested)
         latex_str = r"""\begin{table*}[t]
 \centering
-\caption{Classification Performance vs. Compression Ratio}
-\label{tab:performance_compression}
+\renewcommand{\arraystretch}{1.4}
+\setlength{\tabcolsep}{14pt}
 \begin{tabular}{l ccc cc cc}
 \toprule
 \multirow{2}{*}{\textbf{Algorithm}} & \multicolumn{3}{c}{\textbf{Compression Ratio (\%)}} & \multicolumn{2}{c}{\textbf{Comp Only}} & \multicolumn{2}{c}{\textbf{Comp + Length}} \\
@@ -203,10 +216,12 @@ def main():
  & \textbf{Avg} & \textbf{GPT} & \textbf{Human} & \textbf{Accuracy} & \textbf{F1 Score} & \textbf{Accuracy} & \textbf{F1 Score} \\
 \midrule
 """
+        eps = 1e-6  # Margin of error for comparing floating-point numbers
+
         for res in sorted_results:
             alg_name = escape_latex(clean_name(res['alg']))
 
-            # Extracting compression data, using 'get' to avoid crashing if the key is missing
+            # Extract data from the dictionary
             comp = res.get('avg_comp', 0.0)
             gpt_comp = res.get('gpt_comp', 0.0)
             human_comp = res.get('human_comp', 0.0)
@@ -216,13 +231,41 @@ def main():
             acc_b = res.get('acc_b', 0.0)
             f1_b = res.get('f1_b', 0.0)
 
-            latex_str += f"{alg_name} & {comp:.1f} & {gpt_comp:.1f} & {human_comp:.1f} & {acc_c:.3f} & {f1_c:.3f} & {acc_b:.3f} & {f1_b:.3f} \\\\\n"
+            # Basic text formatting
+            str_comp = f"{comp:.1f}"
+            str_gpt = f"{gpt_comp:.1f}"
+            str_human = f"{human_comp:.1f}"
+            str_acc_c = f"{acc_c:.3f}"
+            str_f1_c = f"{f1_c:.3f}"
+            str_acc_b = f"{acc_b:.3f}"
+            str_f1_b = f"{f1_b:.3f}"
 
-        # Adding the extended R^2 row at the bottom
+            # Check if the current value is the best - if so, add BOLD
+            if abs(comp - best_avg_comp) < eps:
+                str_comp = f"\\textbf{{{str_comp}}}"
+            if abs(gpt_comp - best_gpt_comp) < eps:
+                str_gpt = f"\\textbf{{{str_gpt}}}"
+            if abs(human_comp - best_human_comp) < eps:
+                str_human = f"\\textbf{{{str_human}}}"
+
+            if abs(acc_c - best_acc_c) < eps:
+                str_acc_c = f"\\textbf{{{str_acc_c}}}"
+            if abs(f1_c - best_f1_c) < eps:
+                str_f1_c = f"\\textbf{{{str_f1_c}}}"
+            if abs(acc_b - best_acc_b) < eps:
+                str_acc_b = f"\\textbf{{{str_acc_b}}}"
+            if abs(f1_b - best_f1_b) < eps:
+                str_f1_b = f"\\textbf{{{str_f1_b}}}"
+
+            latex_str += f"{alg_name} & {str_comp} & {str_gpt} & {str_human} & {str_acc_c} & {str_f1_c} & {str_acc_b} & {str_f1_b} \\\\\n"
+
+        # Add the R^2 row at the end, and close the table with the caption and label placed at the bottom!
         latex_str += r"""\midrule
 \multicolumn{4}{l}{\textbf{$R^2$ Correlation (Metric vs. Avg. Comp)}} & \textbf{""" + f"{r_squared_acc_c:.4f}" + r"""} & \textbf{""" + f"{r_squared_f1_c:.4f}" + r"""} & \textbf{""" + f"{r_squared_acc:.4f}" + r"""} & \textbf{""" + f"{r_squared_f1:.4f}" + r"""} \\
 \bottomrule
 \end{tabular}
+\caption{Classification Performance vs. Compression Ratio}
+\label{tab:performance_compression}
 \end{table*}
 """
 
