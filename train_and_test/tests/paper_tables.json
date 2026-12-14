@@ -1,0 +1,1237 @@
+{
+ "source": "the paper, Table 1 (accuracy per dataset) and Table 2 (all the texts of each protocol), in %",
+ "values": [
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 97.95
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 94.22
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 91.53
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 87.75
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 91.77
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 96.86
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 93.84
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 86.5
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 86.36
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 87.37
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 88.84
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 96.34
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 86.72
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 87.62
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 90.25
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 88.45
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 95.29
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 86.68
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 91.88
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 89.76
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 91.06
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 92.25
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 84.54
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 82.43
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 83.02
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 90.63
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 95.76
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 86.2
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 87.17
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 90.85
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 54.62
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 69.54
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 57.03
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 60.21
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 64.3
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 52.06
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 48.49
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 50.48
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 51.67
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 54.18
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 98.37
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 97.52
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 91.79
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 87.71
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 92.26
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 97.37
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 96.33
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 86.12
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 85.66
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 87.64
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 90.34
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 98.34
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 86.34
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 87.39
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 89.96
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 90.67
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 97.21
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 86.3
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 91.45
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 89.71
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 91.69
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 91.81
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 84.5
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 81.64
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 82.89
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 92.22
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 97.27
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 85.92
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 86.92
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 90.74
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 54.51
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 70.98
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 56.99
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 59.99
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 64.4
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "GPT-wiki-intro",
+   "metric": "accuracy",
+   "value": 50.0
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "HC3",
+   "metric": "accuracy",
+   "value": 50.0
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "IDMGSP",
+   "metric": "accuracy",
+   "value": 50.0
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "M4GT-Bench",
+   "metric": "accuracy",
+   "value": 50.0
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "RAID",
+   "metric": "accuracy",
+   "value": 50.0
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 83.13
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 92.02
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 92.65
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 93.36
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 97.34
+  },
+  {
+   "method": "ours",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 97.5
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 81.3
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 87.79
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 90.19
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 91.41
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 93.43
+  },
+  {
+   "method": "bino",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 94.72
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 69.48
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 85.85
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 89.95
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 89.03
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 97.0
+  },
+  {
+   "method": "lora",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 96.55
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 62.9
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 82.78
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 90.41
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 89.88
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 96.61
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 96.26
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 82.53
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 87.65
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 86.66
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 87.26
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 93.27
+  },
+  {
+   "method": "fdg",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 94.71
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 55.35
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 81.06
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 90.12
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 89.51
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 96.77
+  },
+  {
+   "method": "deberta",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 96.32
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 2.97
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 16.19
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 61.14
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 58.69
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 64.34
+  },
+  {
+   "method": "gzip",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 60.76
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 0.98
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 4.43
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 51.37
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 51.46
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 52.23
+  },
+  {
+   "method": "length",
+   "protocol": "a",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 48.59
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 85.9
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 92.42
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 93.53
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 93.59
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 97.53
+  },
+  {
+   "method": "ours",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 97.52
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 81.93
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 87.13
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 90.62
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 91.2
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 93.2
+  },
+  {
+   "method": "bino",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 94.19
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 72.98
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 88.15
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 90.47
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 89.61
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 97.16
+  },
+  {
+   "method": "lora",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 96.84
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 65.62
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 85.13
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 91.07
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 90.77
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 96.8
+  },
+  {
+   "method": "gpttrace",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 96.74
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 82.83
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 87.12
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 86.51
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 86.88
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 93.02
+  },
+  {
+   "method": "fdg",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 94.15
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 58.4
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 83.89
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 90.61
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 90.02
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 96.89
+  },
+  {
+   "method": "deberta",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 96.65
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 2.9
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 16.66
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 61.37
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 59.0
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 64.19
+  },
+  {
+   "method": "gzip",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 60.8
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=1%",
+   "value": 0.96
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "All",
+   "metric": "TPR@FPR=5%",
+   "value": 4.98
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "accuracy",
+   "value": 50.0
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "All",
+   "metric": "accuracy",
+   "value": 50.0
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "Macro-average",
+   "metric": "AUROC",
+   "value": 50.0
+  },
+  {
+   "method": "length",
+   "protocol": "b",
+   "group": "All",
+   "metric": "AUROC",
+   "value": 50.0
+  }
+ ]
+}
