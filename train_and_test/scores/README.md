@@ -15,7 +15,7 @@ the text (label 1 = AI, 0 = Human). `evaluate.py` reads them; a rerun writes fil
 | `mage_texts.csv.gz` | 12,392,729 | the 291,630 balanced MAGE texts in the order of the paper's runs | `text_sha256, label, n_bytes, in_training_set, role` |
 
 `fast_detectgpt`: the z of `zero_shot_pair.py`; `binoculars`: the score of `binoculars_released.py`; `score`: the score
-of `finetuned_detectors.py`; `k1 .. k64`: the decision value of `gzip_knn.py` with k neighbours (the test rows need
+of `gpttrace.py`, `lora_classifier.py` or `deberta.py`; `k1 .. k64`: the decision value of `gzip_knn.py` with k neighbours (the test rows need
 only the k that validation picks). `mage_texts.csv.gz` gives the row order of the paper's runs for
 `prepare_data.py --order`.
 

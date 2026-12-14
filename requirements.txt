@@ -10,9 +10,9 @@ numpy
 pandas
 
 # only the modules that read a text with a language model (methods/ours_features.py, ours_features_reference.py,
-# zero_shot_pair.py, binoculars_released.py, finetuned_detectors.py) and their tests
+# zero_shot_pair.py, binoculars_released.py, finetuning.py with gpttrace.py, deberta.py, lora_classifier.py) and their tests
 torch
 transformers
-# the tokenizer of DeBERTa-v3-large (methods/finetuned_detectors.py)
+# the tokenizer of DeBERTa-v3-large (methods/deberta.py)
 sentencepiece
 protobuf
