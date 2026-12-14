@@ -1,6 +1,6 @@
-"""Checks of methods/finetuned_detectors.py on the CPU, with tiny random models built here (nothing is downloaded).
+"""Checks of methods/finetuning.py and of the files of the three fine-tuned classifiers on the CPU, with tiny random models built here (nothing is downloaded).
 
-    python train_and_test/tests/test_finetuned_detectors.py          (from any folder; about a minute on a CPU)
+    python train_and_test/tests/test_finetuning.py          (from any folder; about a minute on a CPU)
 
 The tiny models have the classes of the three base models: a ModernBERT encoder (the architecture of the Ettin
 encoders, here with dropout), a DeBERTa-v2 encoder (that of DeBERTa-v3-large) and a Falcon causal language model (that
@@ -40,7 +40,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "methods"))
-import finetuned_detectors as FD  # noqa: E402
+import finetuning as FD  # noqa: E402
 
 WORDS = ("the of and to in is it that was for on with as this at by from we they have not are but his her one all "
          "would there their what so up out if about who get which go me").split()
@@ -67,6 +67,42 @@ def quiet(fn, *args, **kw):
 
 
 # ---------------------------------------------------------------- 1. the recipe without a model
+def check_method_files() -> None:
+    """The files of the three methods: train gets the preset of the method, score is passed as it is, and --model is
+    refused (the preset is the file's)."""
+    import importlib
+
+    seen = {}
+    for name, preset in (("gpttrace", "gpttrace-1b"), ("deberta", "deberta-v3-large"), ("lora_classifier", "lora-falcon-7b")):
+        mod = importlib.import_module(name)
+        calls = []
+        real = FD.main
+        FD.main = lambda argv, prog=None, preset=None: calls.append((list(argv), preset)) or 0
+        try:
+            mod.main(["train", "--train", "t.csv", "--out", "d"])
+            mod.main(["score", "--detector", "d", "--texts", "x.csv", "--out", "s.csv"])
+            try:
+                mod.main(["train", "--model", "deberta-v3-large", "--train", "t.csv", "--out", "d"])
+                refused = False
+            except SystemExit:
+                refused = True
+        finally:
+            FD.main = real
+        seen[name] = (calls, refused)
+        ok = (calls[0] == (["train", "--train", "t.csv", "--out", "d"], preset) and calls[1][0][0] == "score"
+              and "--model" not in calls[1][0] and refused and preset in FD.PRESETS)
+        check(f"method file {name}.py: train fine-tunes the preset {preset}, score passes through, --model refused", ok)
+    g = importlib.import_module("gpttrace")
+    calls = []
+    real = FD.main
+    FD.main = lambda argv, prog=None, preset=None: calls.append((list(argv), preset)) or 0
+    try:
+        g.main(["train", "--size", "150m", "--train", "t.csv", "--out", "d"])
+    finally:
+        FD.main = real
+    check("gpttrace.py --size 150m: the preset gpttrace-150m", calls and calls[0][1] == "gpttrace-150m")
+
+
 def check_recipe() -> None:
     sizes = (191926, 63880, 20516, 9806, 5502)      # the paper's MAGE texts per 1,000-byte tier, half of them AI
     labels = np.concatenate([np.repeat([0, 1], k // 2) for k in sizes])
@@ -466,6 +502,7 @@ def main() -> int:
     root = Path(tempfile.mkdtemp(prefix="test_finetuned_"))
     try:
         check_recipe()
+        check_method_files()
         import torch
         import transformers
 

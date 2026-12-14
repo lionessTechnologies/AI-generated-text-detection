@@ -1,4 +1,6 @@
-"""Fine-tuned detectors of the comparison: GPTTrace-1B, DeBERTa-v3-large and the LoRA classifier (Falcon-7B).
+"""The shared fine-tuning and scoring of the three fine-tuned classifiers of the comparison: GPTTrace-1B (gpttrace.py),
+DeBERTa-v3-large (deberta.py) and the LoRA classifier of Falcon-7B (lora_classifier.py). Run them through their own
+files; this module holds their recipe, their presets and the code they share.
 
 Each detector is a pre-trained model with a new two-class head (class 0 = Human, class 1 = AI), fine-tuned once on
 the MAGE texts of the training data (one run, one seed, no search over settings) and then applied to any text. Its
@@ -54,14 +56,14 @@ Precision
               padded on the right; the tokenizer of Falcon-7B has no padding token, so its end-of-text token pads and
               is never read).
 
-Commands (from the folder train_and_test)
+Commands (from the folder train_and_test; the file of a method sets its preset)
 
-    python methods/finetuned_detectors.py train --model gpttrace-1b --train TRAIN.csv --out DETECTOR
-    python methods/finetuned_detectors.py score --detector DETECTOR --texts TEXTS.csv --out SCORES.csv
+    python methods/gpttrace.py train --train TRAIN.csv --out DETECTOR
+    python methods/gpttrace.py score --detector DETECTOR --texts TEXTS.csv --out SCORES.csv
 
-for example with TRAIN.csv = data/mage_train_all.csv (the 291,630 MAGE texts), DETECTOR = detectors/gpttrace-1b,
-TEXTS.csv = data/test.csv and SCORES.csv = scores/gpttrace-1b.csv; the other presets in the same way (--model
-deberta-v3-large, --model lora-falcon-7b). train reads a CSV with the columns text, label (1 = AI, 0 = Human) and role
+for example with TRAIN.csv = data/mage.csv (the 291,630 MAGE texts of prepare_data.py), DETECTOR =
+detectors/gpttrace-1b, TEXTS.csv = data/test.csv and SCORES.csv = scores/gpttrace-1b_test.csv; deberta.py and
+lora_classifier.py in the same way (python methods/finetuning.py train --model PRESET does the same). train reads a CSV with the columns text, label (1 = AI, 0 = Human) and role
 (train or validation; another column with --role-column); other columns are ignored, and the order of the rows is the
 order of the recipe. It writes into the folder DETECTOR the kept model (an encoder: config.json, model.safetensors and
 the tokenizer; the LoRA classifier: adapters.safetensors, the adapters and the head, and the tokenizer; all weights in
@@ -984,11 +986,21 @@ def score_file(detector_dir, texts_csv, out_csv, device=None, amp: str = "off", 
 
 
 # ---------------------------------------------------------------- the command line
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def method_main(preset: str, argv=None, prog: str | None = None) -> int:
+    """The command line of the file of one method: train fine-tunes ``preset``; score reads the preset from the folder
+    of the detector."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--model" in argv:
+        raise SystemExit("the file of a method sets its preset: leave out --model")
+    return main(argv, prog, preset)
+
+
+def main(argv=None, prog: str | None = None, preset: str | None = None) -> int:
+    ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
     tr = sub.add_parser("train", help="fine-tune one detector and write it into a folder")
-    tr.add_argument("--model", required=True, choices=sorted(PRESETS), help="the preset")
+    if preset is None:
+        tr.add_argument("--model", required=True, choices=sorted(PRESETS), help="the preset")
     tr.add_argument("--train", required=True, help="a CSV with text, label (1 = AI, 0 = Human) and role")
     tr.add_argument("--out", required=True, help="the folder of the detector")
     tr.add_argument("--base", default=None, help="the plain pre-trained model from a folder or under another name")
@@ -1018,7 +1030,7 @@ def main(argv=None) -> int:
                        help="at most this many padded tokens in a batch of scores")
     args = ap.parse_args(argv)
     if args.command == "train":
-        r = train_detector(args.model, args.train, args.out, args.base, args.device, args.amp, args.base_dtype,
+        r = train_detector(preset or args.model, args.train, args.out, args.base, args.device, args.amp, args.base_dtype,
                            args.role_column, args.micro_texts, args.micro_tokens, args.score_texts, args.score_tokens,
                            args.stop_after_hours, args.stop_after_steps)
         return EXIT_STOPPED if r.get("stopped") else 0

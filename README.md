@@ -13,7 +13,10 @@ of AI-generated text, with every trained method trained on MAGE only and tested 
 | `train_and_test/methods/ours_features.py` | the values of a text from one forward pass of Ettin-150M |
 | `train_and_test/methods/ours.py` | our method: the scan of W and K, the training and the decision |
 | `train_and_test/methods/zero_shot_pair.py`, `binoculars_released.py` | Fast-DetectGPT and Binoculars (Falcon-7B with Falcon-7B-Instruct) |
-| `train_and_test/methods/finetuned_detectors.py` | GPTTrace-1B, DeBERTa-v3-large and the LoRA classifier (Falcon-7B) |
+| `train_and_test/methods/gpttrace.py` | GPTTrace-1B (the Ettin encoder of 1B parameters, fine-tuned) |
+| `train_and_test/methods/lora_classifier.py` | the LoRA classifier (Falcon-7B with low-rank adapters) |
+| `train_and_test/methods/deberta.py` | DeBERTa-v3-large (fine-tuned) |
+| `train_and_test/methods/finetuning.py` | the fine-tuning and scoring shared by these three classifiers |
 | `train_and_test/methods/gzip_knn.py`, `length_only.py` | gzip-kNN and the Length only baseline |
 | `train_and_test/evaluate.py` | the decision rules and Tables 1 and 2 |
 | `train_and_test/scores/` | the stored per-text values and scores of the paper (numbers and SHA-256 digests, no text) |
@@ -51,8 +54,8 @@ python methods/ours_features.py --texts data/test.csv --out scores/ours_features
 python methods/zero_shot_pair.py --texts data/mage.csv --out scores/falcon_mage.csv --dtype fp16
 python methods/zero_shot_pair.py --texts data/test.csv --out scores/falcon_test.csv --dtype fp16
 python methods/binoculars_released.py --texts data/test.csv --out scores/binoculars_test.csv --dtype fp16
-python methods/finetuned_detectors.py train --model gpttrace-1b --train data/mage.csv --out detectors/gpttrace-1b
-python methods/finetuned_detectors.py score --detector detectors/gpttrace-1b --texts data/test.csv --out scores/gpttrace-1b_test.csv
+python methods/gpttrace.py train --train data/mage.csv --out detectors/gpttrace-1b
+python methods/gpttrace.py score --detector detectors/gpttrace-1b --texts data/test.csv --out scores/gpttrace-1b_test.csv
 python methods/gzip_knn.py neighbours --reference data/mage.csv --queries data/test.csv --out gzknn_test --workers 8
 python methods/gzip_knn.py score --neighbours gzknn_test --k 1-64 --out scores/gzip_knn_test.csv
 
@@ -64,8 +67,8 @@ python methods/ours.py fit  --values scores/ours_values.csv.gz --out models/ours
 python evaluate.py --scores scores --check
 ```
 
-The other fine-tuned classifiers use the presets `deberta-v3-large` and `lora-falcon-7b`, and `score --role validation`
-scores their validation hold-out. gzip-kNN scores its 10,000 validation queries in the same way (the rows with role
+`lora_classifier.py` and `deberta.py` run the same way, and `score --role validation` scores the validation hold-out
+of a classifier. gzip-kNN scores its 10,000 validation queries in the same way (the rows with role
 validation of `scores/gzip_knn_scores.csv.gz`). `scores/README.md` gives the file names and columns that `evaluate.py`
 reads.
 
@@ -77,7 +80,7 @@ python train_and_test/tests/test_evaluate.py train_and_test/scores
 python train_and_test/tests/test_ours.py
 python train_and_test/tests/test_ours_features.py jhu-clsp/ettin-decoder-150m
 python train_and_test/tests/test_prepare_data.py
-python train_and_test/tests/test_finetuned_detectors.py
+python train_and_test/tests/test_finetuning.py
 python train_and_test/tests/test_gzip_knn.py
 python train_and_test/tests/test_zero_shot_pair.py SMALL_MODEL
 python train_and_test/tests/test_binoculars_released.py SMALL_MODEL
