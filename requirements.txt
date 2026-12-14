@@ -1,0 +1,18 @@
+# Third-party packages imported by the code of this repository (everything else is the Python standard library).
+# Python 3.10 or later. Versions used in the paper (Section III-B):
+#   RTX 6000 cluster: Python 3.10, PyTorch 2.14, Transformers 5.20
+#   B200 cluster:     PyTorch 2.15, Transformers 5.22
+#   laptop (CPU):     Python 3.14, NumPy 2.5, pandas 3.1
+
+# irc_pre_classification/, prepare_data.py, methods/ours.py, methods/length_only.py, methods/gzip_knn.py and
+# evaluate.py
+numpy
+pandas
+
+# only the modules that read a text with a language model (methods/ours_features.py, ours_features_reference.py,
+# zero_shot_pair.py, binoculars_released.py, finetuned_detectors.py) and their tests
+torch
+transformers
+# the tokenizer of DeBERTa-v3-large (methods/finetuned_detectors.py)
+sentencepiece
+protobuf
