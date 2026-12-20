@@ -1,4 +1,4 @@
-"""Unsupervised IRC-RP: the first stage of the IRC pre-classification (Incremental Residual Compression, the
+"""IRC-RP: the first stage of the IRC pre-classification (Incremental Residual Compression, the
 repetition penalty).
 
 A text is coded by a causal language model. The coder may code it with a constant repetition penalty a* (the
@@ -107,7 +107,7 @@ class UnsupervisedIRCRP:
         return x["cand"] & (x["s"] > self.cost[np.clip(x["v"], 0, self.values)])
 
     def summary(self) -> dict:
-        return {"stage": "Unsupervised IRC-RP", "pool": self.pool_size, "kept_in_pool": int(self.counts[1:].sum()),
+        return {"stage": "IRC-RP", "pool": self.pool_size, "kept_in_pool": int(self.counts[1:].sum()),
                 "values": self.values, "rounds": self.rounds,
                 "no_bits": float(-math.log2((self.pool_size - int(self.counts[1:].sum()) + 1) / (self.pool_size + 2)))}
 

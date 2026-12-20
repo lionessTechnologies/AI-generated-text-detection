@@ -7,8 +7,8 @@ encoders, here with dropout), a DeBERTa-v2 encoder (that of DeBERTa-v3-large) an
 of Falcon-7B, saved in bfloat16 as Falcon-7B is published), each with a word-level tokenizer; the texts are synthetic
 sentences whose label is told by one word.
 
-  1. the recipe without a model: the hold-out rule on the cell sizes of the paper's 291,630 MAGE texts and the plan of
-     its runs, the order of their first epoch (the digest that their records give), the learning rates that their
+  1. the recipe without a model: the hold-out rule on the cell sizes of the paper's balanced MAGE texts and the plan
+     of its runs, the order of their first epoch (the digest that their records give), the learning rates that their
      records give at the kept evaluations, the micro-batches, the measures and early stopping;
   2. the LoRA layer against a computation written apart;
   3. one optimizer step: an encoder is float32 throughout, and the loss on the batch falls; the LoRA classifier
@@ -104,28 +104,31 @@ def check_method_files() -> None:
 
 
 def check_recipe() -> None:
-    sizes = (191926, 63880, 20516, 9806, 5502)      # the paper's MAGE texts per 1,000-byte tier, half of them AI
+    # the balanced MAGE texts per 1,000-byte tier (half of them AI) before the last check of the data, which removed
+    # 272 pairs of texts of the first tier, 38 of them held out: the paper's 293,274 texts and 14,654 hold-out texts
+    sizes = (194114, 63880, 20516, 9806, 5502)
     labels = np.concatenate([np.repeat([0, 1], k // 2) for k in sizes])
     n_bytes = np.concatenate([np.full(k, 1000 * tier + 500) for tier, k in enumerate(sizes)])
     held = FD.holdout_mask(labels, n_bytes)
     per_tier = [int(held[n_bytes // 1000 == tier].sum()) for tier in range(5)]
-    steps = FD.plan(int((~held).sum()), 3)
-    check("1. the hold-out rule on the cell sizes of the paper's 291,630 MAGE texts gives its 14,582 hold-out texts, "
-          "and the plan of its runs", int(held.sum()) == 14582 and per_tier == [9596, 3194, 1026, 490, 276]
-          and steps == {"steps_per_epoch": 4329, "total_steps": 12987, "warmup_steps": 649, "eval_every": 542},
+    steps = FD.plan(293274 - 14654, 3)
+    check("1. the hold-out rule on the cell sizes of the 293,818 balanced MAGE texts gives its 14,692 hold-out texts "
+          "(14,654 after the last check), and the plan of the paper's runs on the 278,620 others", int(held.sum()) == 14692
+          and per_tier == [9706, 3194, 1026, 490, 276]
+          and steps == {"steps_per_epoch": 4354, "total_steps": 13062, "warmup_steps": 653, "eval_every": 545},
           f"hold-out per tier {per_tier}; {steps}")
-    digest = hashlib.sha256(FD.epoch_order(277048, 20261120, 0).astype("<i8").tobytes()).hexdigest()[:16]
-    check("1. the order of the first epoch of 277,048 training texts is that of the paper's runs", digest ==
-          "8287f7ac45f1384d", f"digest {digest} (numpy {np.__version__})")
+    digest = hashlib.sha256(FD.epoch_order(278620, 20261120, 0).astype("<i8").tobytes()).hexdigest()[:16]
+    check("1. the order of the first epoch of 278,620 training texts is that of the paper's runs", digest ==
+          "221c079468aa227b", f"digest {digest} (numpy {np.__version__})")
     # (peak, epochs, kept evaluation, learning rate recorded there): the records of the paper's four runs. The rate of
     # an evaluation is that of the optimizer step just before it.
-    recorded = {"gpttrace-150m": (5e-5, 1, 4329, 7.292766662780893e-12),
-                "gpttrace-1b": (5e-5, 3, 4336, 3.977382731361401e-05),
-                "deberta-v3-large": (1e-5, 3, 3794, 8.481565699951649e-06),
-                "lora-falcon-7b": (5e-5, 3, 8130, 1.6808719258478588e-05)}
+    recorded = {"gpttrace-150m": (5e-5, 1, 4354, 7.211883082391957e-12),
+                "gpttrace-1b": (5e-5, 3, 4905, 3.6866298812554706e-05),
+                "deberta-v3-large": (1e-5, 3, 1635, 9.846583992832e-06),
+                "lora-falcon-7b": (5e-5, 3, 5995, 3.0421889289957078e-05)}
     gaps = {}
     for name, (peak, epochs, kept, lr) in recorded.items():
-        p = FD.plan(277048, epochs)
+        p = FD.plan(278620, epochs)
         gaps[name] = abs(peak * FD.lr_factor(kept - 1, p["total_steps"], p["warmup_steps"]) - lr) / lr
         assert FD.PRESETS[name]["lr"] == peak and FD.PRESETS[name]["epochs"] == epochs
     check("1. the schedule gives the learning rates that the records of the paper's runs give at their kept "

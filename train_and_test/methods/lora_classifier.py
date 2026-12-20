@@ -5,8 +5,8 @@ learning rate 5e-5, texts of up to 2,048 tokens, early stopping on the 5% valida
 code are in finetuning.py; a GPU of 24 GB suffices.
 
     python methods/lora_classifier.py train --train data/mage.csv --out detectors/lora-falcon-7b
-    python methods/lora_classifier.py score --detector detectors/lora-falcon-7b --texts data/test.csv --out scores/lora-falcon-7b_test.csv
-    python methods/lora_classifier.py score --detector detectors/lora-falcon-7b --texts data/mage.csv --role validation --out scores/lora-falcon-7b_validation.csv
+    python methods/lora_classifier.py score --detector detectors/lora-falcon-7b --texts data/test.csv --out out/lora-falcon-7b_test.csv
+    python methods/lora_classifier.py score --detector detectors/lora-falcon-7b --texts data/mage.csv --role validation --out out/lora-falcon-7b_validation.csv
 
 The score of a text is logit(AI) - logit(Human); evaluate.py fits the threshold on the validation hold-out.
 """

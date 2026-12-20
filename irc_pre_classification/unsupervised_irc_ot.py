@@ -1,7 +1,7 @@
-"""Unsupervised IRC-OT: the second stage of the IRC pre-classification (Incremental Residual Compression, the
+"""IRC-OT: the second stage of the IRC pre-classification (Incremental Residual Compression, the
 optimal softmax temperature).
 
-It follows Unsupervised IRC-RP. A text may be coded with a constant softmax temperature T (its logits, with the
+It follows IRC-RP. A text may be coded with a constant softmax temperature T (its logits, with the
 text's own repetition penalty a*, divided by T before the softmax) instead of T = 1. T* is the temperature that
 minimizes the code length of the text's N + 1 symbols (its tokens and the end-of-file symbol): the vertex of the
 parabola through the best temperature of the grid 0.50 .. 2.00 (step 0.05) and its two neighbours; the gain is the
@@ -143,7 +143,7 @@ class UnsupervisedIRCOT:
         return np.where(self.kept(measures, called_before), 1.0 + T_STEP * x["q"], 1.0)
 
     def summary(self) -> dict:
-        return {"stage": "Unsupervised IRC-OT", "pool": self.pool_size, "kept_in_pool": int(self.counts[1:].sum()),
+        return {"stage": "IRC-OT", "pool": self.pool_size, "kept_in_pool": int(self.counts[1:].sum()),
                 "kept_below_1": int(self.counts[1:T_BELOW + 1].sum()), "values": VALUES, "rounds": self.rounds}
 
 

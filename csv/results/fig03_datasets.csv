@@ -1,0 +1,30 @@
+part,dataset,stage,test_set,AI,Human,total
+TRAIN,MAGE,Original,,281824,150858,432682
+TRAIN,MAGE,"Length filter, deduplication, hybrid texts (TRAIN)",,205851,146909,352760
+TRAIN,MAGE,Leave-out rule,,205851,146909,352760
+TRAIN,MAGE,"Balanced in 1,000-byte windows",,146637,146637,293274
+TRAIN,MAGE,(a) Matched by length,,122031,122031,244062
+TEST,All five TEST datasets,Original,,761731,335093,1096824
+TEST,All five TEST datasets,"Length filter, deduplication, hybrid texts (TRAIN)",,757421,314558,1071979
+TEST,All five TEST datasets,Leave-out rule,b,748421,314558,1062979
+TEST,All five TEST datasets,(a) Matched by length,a,162883,162883,325766
+TEST,GPT-wiki-intro,Original,,150000,150000,300000
+TEST,GPT-wiki-intro,"Length filter, deduplication, hybrid texts (TRAIN)",,150000,148206,298206
+TEST,GPT-wiki-intro,Leave-out rule,b,150000,148206,298206
+TEST,GPT-wiki-intro,(a) Matched by length,a,58350,58350,116700
+TEST,HC3,Original,,26885,58546,85431
+TEST,HC3,"Length filter, deduplication, hybrid texts (TRAIN)",,26244,52655,78899
+TEST,HC3,Leave-out rule,b,26244,52655,78899
+TEST,HC3,(a) Matched by length,a,17009,17009,34018
+TEST,IDMGSP,Original,,42600,48000,90600
+TEST,IDMGSP,"Length filter, deduplication, hybrid texts (TRAIN)",,42582,47658,90240
+TEST,IDMGSP,Leave-out rule,b,33582,47658,81240
+TEST,IDMGSP,(a) Matched by length,a,27594,27594,55188
+TEST,M4GT-Bench,Original,,87632,65176,152808
+TEST,M4GT-Bench,"Length filter, deduplication, hybrid texts (TRAIN)",,85898,53182,139080
+TEST,M4GT-Bench,Leave-out rule,b,85898,53182,139080
+TEST,M4GT-Bench,(a) Matched by length,a,47595,47595,95190
+TEST,RAID,Original,,454614,13371,467985
+TEST,RAID,"Length filter, deduplication, hybrid texts (TRAIN)",,452697,12857,465554
+TEST,RAID,Leave-out rule,b,452697,12857,465554
+TEST,RAID,(a) Matched by length,a,12335,12335,24670

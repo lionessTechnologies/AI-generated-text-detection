@@ -3,8 +3,8 @@
 and the code are in finetuning.py. Its tokenizer needs the packages sentencepiece and protobuf.
 
     python methods/deberta.py train --train data/mage.csv --out detectors/deberta-v3-large
-    python methods/deberta.py score --detector detectors/deberta-v3-large --texts data/test.csv --out scores/deberta-v3-large_test.csv
-    python methods/deberta.py score --detector detectors/deberta-v3-large --texts data/mage.csv --role validation --out scores/deberta-v3-large_validation.csv
+    python methods/deberta.py score --detector detectors/deberta-v3-large --texts data/test.csv --out out/deberta-v3-large_test.csv
+    python methods/deberta.py score --detector detectors/deberta-v3-large --texts data/mage.csv --role validation --out out/deberta-v3-large_validation.csv
 
 The score of a text is logit(AI) - logit(Human); evaluate.py fits the threshold on the validation hold-out.
 """

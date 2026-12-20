@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+
+# outputs of a rerun: texts, values and scores, detectors, fitted models
+train_and_test/data/*
+!train_and_test/data/README.md
+train_and_test/models/*
+!train_and_test/models/README.md
+train_and_test/out/
+train_and_test/detectors/
+train_and_test/gzknn_*/

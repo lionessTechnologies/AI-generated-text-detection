@@ -1,21 +1,20 @@
 """Our method: the combined IRC automaton, then the calibrated pair of the compression ratio of H_adj and T*.
 
-The values of a text come from one forward pass of the language model (ours_features.py; Ettin-150M in the paper):
-its size B = n_bytes, the adjusted code length H_adj, T* and the measures that the IRC automaton reads (H(1), H(a*),
-a*, EOF(a*), T* and the gain of T*). With x = 8 B bits:
+The values of a text come from one forward pass of the language model (ours_features.py; Ettin-150M in float32 in the
+paper): its size B = n_bytes, the adjusted code length H_adj, T* and the measures that the automaton reads (H(1),
+H(a*), a*, EOF(a*), T* and the gain of T*). With x = 8 B bits:
 
     cr = 100 H_adj / x                     the compression ratio, in percent
     L  = ln x
 
-Training (Section IV-B of the paper), on the training set only (the 240,082 MAGE texts matched by length, in the
+Training (Section IV-B of the paper), on the training set only (the 244,062 MAGE texts matched by length, in the
 order of their stored values: the draws are by position, so the order of the rows is part of the model):
 
   1. The combined IRC automaton (irc_pre_classification/combined_irc.py) is fitted on all the training texts, without
-     labels.
+     labels. A text is called AI when either node of its branch calls it (both IRC stages).
   2. 10 refits. Refit r draws its CR sample, K Human and K AI texts from every W-byte window (n_bytes // W) of the
      training set, and, outside it, its T* sample, as many from the texts left (both draws with the generator of seed
-     42 + 7919 (r + 1)). The texts that the automaton calls at either node of their branch are taken out of both
-     samples.
+     42 + 7919 (r + 1)). The texts that the automaton calls are taken out of both samples.
   3. Calibration against the length, per refit: a least-squares parabola of cr in L on what is left of the CR sample,
      and of T* in L on what is left of the T* sample (both labels together; no label is read). The calibrated pair of
      a text is u = cr - curve_cr(L), w = T* - curve_T(L).
@@ -23,27 +22,28 @@ order of their stored values: the draws are by position, so the order of the row
      penalty (C = 1, the intercept not penalized) on the terms of degree 2 (z1, z2, z1^2, z1 z2, z2^2). Decision value
      d = b + weights . terms; AI when d > 0. No threshold is tuned.
 
-Decision: a text is AI when the automaton calls it (one IRC stage per text by default: the first node of its branch,
-see combined_irc.py, the switch ``stages``) or, for the other texts, when d > 0. Every reported measure is the mean
-over the 10 refits.
+Decision: a text is AI when the automaton calls it or, for the other texts, when d > 0. Every reported measure is the
+mean over the 10 refits.
 
-The window W and K (Section IV-B): the paper's W = 775 bytes and K = 31 (WINDOW, K) were chosen by scan(): every
-window from 2,000 down to 50 bytes in steps of 25 (no window, W = 0, is never a candidate), and for each window 12
-values of K on a logarithmic grid from 10 to a quarter of the smaller class of its smallest window; for every (W, K),
-10 draws (seeds 42 + 1000 r + g, g the place of K on its grid) of the two samples, the pair fitted on what the
-automaton leaves of them, and the whole method scored on the training texts that are not drawn. The best K of a
-window is the one with the highest mean accuracy (the smaller of equal values); the window with the highest score as
-printed with two decimals is chosen (the narrower of equal ones). The paper's scan (346 s on the laptop with 3
-workers) took the calls of both IRC stages of a branch; scan(..., stages="two_stages") repeats it row for row, and
-the default (one stage per text) chooses the same W and K.
+The window W and K (Section IV-B, Fig. 6(a)): scan() scores every window from 2,000 down to 50 bytes in steps of 25
+(no window, W = 0, is never a candidate) and, for each window, 12 values of K on a logarithmic grid from 10 to a
+quarter of the smaller class of its smallest window. A cell (W, K) is scored by 10 draws (seeds 42 + 1000 r + g, g the
+place of K on its grid) of the two samples, the pair fitted on what the automaton leaves of them, and the whole method
+scored on the training texts that are not drawn. The best K of a window is the one with the highest mean accuracy
+(the smaller of equal values); the window with the highest score as printed with two decimals is chosen (the narrower
+of equal ones). In the paper: W = 625 bytes and K = 105 (WINDOW, K), 87.53% on the 240,702 texts not drawn; the scan
+of Ettin-150M took 809 s on a laptop with 3 workers. validation() gives the measures of one cell, with the validation
+score S by which the language model of the method is chosen (select_llm.py): 78.04 for Ettin-150M.
 
-    python ours.py scan  --values ../scores/ours_values.csv.gz --out scan.csv [--workers 3]
-    python ours.py fit   --values ../scores/ours_values.csv.gz --out ../models/ours.json [--window 775 --k 31]
-    python ours.py score --model ../models/ours.json --values VALUES.csv --out DECISIONS.csv
+    python ours.py scan  --values VALUES.csv --out scan.csv [--workers 3]
+    python ours.py fit   --values VALUES.csv --out ours.json [--window 625 --k 105]
+    python ours.py score --model ours.json --values VALUES.csv --out DECISIONS.csv
 
-"scan" and "fit" read the rows with role = train (every row when there is no role column), in their order, with the
-columns of ours_features.py and label (1 AI, 0 Human). "score" writes, per text: text_sha256, irc_called (the call
-of the automaton, under its switch), d_irc_0 .. d_irc_9 (the decision values of the 10 refits of the method) and
+"scan" and "fit" read the rows of the training set in their order, with the columns of ours_features.py and label (1
+AI, 0 Human): the rows with in_training_set = 1 when the file has that column (data/mage.csv, whose role is the split
+of the fine-tuned classifiers), else those with role = train (csv/per_text: every row of train_values.csv.gz), else
+every row; they print how many rows they keep when they leave some out. "score" writes, per text: text_sha256,
+irc_called (the call of the automaton), d_irc_0 .. d_irc_9 (the decision values of the 10 refits of the method) and
 d_noirc_0 .. d_noirc_9 (the calibrated pair alone, trained without the automaton). AI when irc_called or d_irc > 0.
 """
 from __future__ import annotations
@@ -57,17 +57,19 @@ from pathlib import Path
 
 import numpy as np
 
-_BESIDE = Path(__file__).resolve().parents[2]      # the folder that holds train_and_test/ and irc_pre_classification/
-if str(_BESIDE) not in sys.path:
-    sys.path.insert(0, str(_BESIDE))
+_HERE = Path(__file__).resolve().parent
+_BESIDE = _HERE.parents[1]          # the folder that holds train_and_test/ and irc_pre_classification/
+for _p in (_BESIDE, _HERE):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 from irc_pre_classification import CombinedIRC  # noqa: E402
-from irc_pre_classification.combined_irc import DEFAULT_STAGES  # noqa: E402
+import select_llm  # noqa: E402
 
-LANGUAGE_MODEL = "Ettin-150M (jhu-clsp/ettin-decoder-150m)"
-WINDOW, K = 775, 31            # bytes, texts per class and window: the choice of the scan of the paper
+LANGUAGE_MODEL = "Ettin-150M"  # jhu-clsp/ettin-decoder-150m, the model that the validation score S picks
+WINDOW, K = 625, 105           # bytes, texts per class and window: the choice of the scan of the paper
 IRC_COLUMNS = ("entropy_bits", "entropy_bits_alpha1", "eof_bits", "alpha_best", "temperature_star", "temperature_gain_pct")
 SEED, REFIT_STEP = 42, 7919    # refit r draws with the seed SEED + REFIT_STEP (r + 1); scan draw r at grid place g: SEED + 1000 r + g
-REPEATS = 10                   # refits of the pair, and draws of the scan
+REPEATS = 10                   # refits of the pair, and draws of a cell of the scan
 GRID_POINTS, K_MIN = 12, 10    # the grid of K of the scan
 WIDTHS = tuple(range(2000, 49, -25))   # the candidate windows of the scan: 2,000, 1,975, ..., 50 bytes
 C = 1.0                        # the inverse strength of the L2 penalty
@@ -189,27 +191,25 @@ def measures(table) -> list:
     return table[list(IRC_COLUMNS)].to_dict("records")
 
 
-def fit(train, window: int = WINDOW, k: int = K, *, irc_force: str | None = None, irc_stages: str = DEFAULT_STAGES,
-        language_model: str = LANGUAGE_MODEL) -> dict:
-    """The model from the training table (the columns of ours_features.py and label; the rows in their stored
-    order): the combined IRC automaton (fitted on all the rows without labels; ``irc_force`` "RO" or "OR" puts every
-    text on one branch; ``irc_stages`` the switch of combined_irc.py) and, for the method ("irc") and for the pair
+def fit(train, window: int = WINDOW, k: int = K, *, language_model: str = LANGUAGE_MODEL) -> dict:
+    """The model from the training table (the columns of ours_features.py and label; the rows in their stored order):
+    the combined IRC automaton (fitted on all the rows without labels) and, for the method ("irc") and for the pair
     alone ("noirc"), the 10 refits of the calibrated pair at the window ``window`` (bytes) and ``k``."""
     y = np.asarray(train["label"]).astype(int)
     _x, L, cr, t = values(train)
     win = np.asarray(train["n_bytes"]).astype(np.int64) // int(window)
     draws = [samples(win, y, int(k), SEED + REFIT_STEP * (r + 1)) for r in range(REPEATS)]
-    irc = CombinedIRC(force=irc_force, stages=irc_stages).fit(measures(train))      # no label is read
-    out_of_samples = irc.pool_result["called_any_node"]       # called at either node of its branch
+    irc = CombinedIRC().fit(measures(train))                  # no label is read
+    calls = irc.pool_result["called"]
     model = {"method": "calibrated pair (compression ratio of H_adj, T*), each of degree 2, pair of degree 2",
              "language_model": language_model, "n_train": int(len(y)), "tier_bytes": int(window),
              "tier_bytes_t": int(window), "n_train_cr": int(len(y)), "n_train_t": int(len(y)), "k_cr": int(k),
-             "k_t": int(k), "irc": irc.to_dict(), "irc_called_train": int(irc.pool_result["called"].sum()),
+             "k_t": int(k), "irc": irc.to_dict(), "irc_called_train": int(calls.sum()),
              "refits": {"noirc": [], "irc": []}}
     for form in ("noirc", "irc"):
         for a, b in draws:
             if form == "irc":                                  # the pair is trained on the texts left to it
-                a, b = a[~out_of_samples[a]], b[~out_of_samples[b]]
+                a, b = a[~calls[a]], b[~calls[b]]
             c_cr, c_t, pair = calibrated_pair(a, b, L, cr, t)
             both = np.concatenate([a, b])
             clf = Logistic2(pair[both], y[both])
@@ -234,14 +234,14 @@ def decisions(model: dict, table, form: str = "irc") -> np.ndarray:
     return out
 
 
-def irc_of(model: dict, stages: str | None = None) -> CombinedIRC:
-    """The fitted automaton of a model; ``stages``: another decision rule than the stored one (see combined_irc.py)."""
-    return CombinedIRC.from_dict(model["irc"], stages=stages)
+def irc_of(model: dict) -> CombinedIRC:
+    """The fitted automaton of a model."""
+    return CombinedIRC.from_dict(model["irc"])
 
 
-def called(model: dict, table, stages: str | None = None) -> np.ndarray:
-    """True for the texts that the automaton of the model calls AI."""
-    return np.asarray(irc_of(model, stages).predict(measures(table))["called"], dtype=bool)
+def called(model: dict, table) -> np.ndarray:
+    """True for the texts that the automaton of the model calls AI (at either node of their branch)."""
+    return np.asarray(irc_of(model).predict(measures(table))["called"], dtype=bool)
 
 
 def predict(model: dict, table, use_irc: bool = True) -> np.ndarray:
@@ -262,8 +262,7 @@ def _scan_init(arrays: dict) -> None:
 
 def _scan_window(width: int) -> list:
     """The rows of one window: every K of its grid, 10 draws each, scored on the training texts not drawn."""
-    y, size, L, cr, t = (_SCAN[k] for k in ("y", "size", "L", "cr", "t"))
-    out_of_samples, calls = _SCAN["out_of_samples"], _SCAN["called"]
+    y, size, L, cr, t, calls = (_SCAN[k] for k in ("y", "size", "L", "cr", "t", "called"))
     win = size // width
     base = pools(win, y, np.ones(len(y), dtype=bool))
     if not base:
@@ -276,7 +275,7 @@ def _scan_window(width: int) -> list:
             rest = np.ones(len(y), dtype=bool)
             rest[s_cr] = False
             rest[s_t] = False
-            a, b = s_cr[~out_of_samples[s_cr]], s_t[~out_of_samples[s_t]]
+            a, b = s_cr[~calls[s_cr]], s_t[~calls[s_t]]
             _c1, _c2, pair = calibrated_pair(a, b, L, cr, t)
             both = np.concatenate([a, b])
             pred = np.where(calls, 1, (Logistic2(pair[both], y[both]).decision(pair) > 0).astype(int))
@@ -288,26 +287,33 @@ def _scan_window(width: int) -> list:
             n_ai.append(int(y[both].sum()))
             n_val = int(rest.sum())
         rows.append({"W": int(width), "K": int(k), "accuracy": 100.0 * float(np.mean(acc)),
+                     "accuracy_sd": 100.0 * float(np.std(acc, ddof=1)),
                      "accuracy_pair_alone": 100.0 * float(np.mean(acc_pair)), "n_fit": float(np.mean(n_fit)),
                      "ai_share_fit": 100.0 * float(np.sum(n_ai) / np.sum(n_fit)), "n_val": n_val})
     return rows
 
 
-def scan(train, widths=WIDTHS, *, stages: str = DEFAULT_STAGES, workers: int = 0, irc: CombinedIRC | None = None):
-    """(every row of the scan as a DataFrame: W, K, accuracy of the whole method, accuracy of the pair alone, texts and
-    AI share of the pair's fit, texts scored; the chosen row). The automaton is fitted on the training table without
-    labels with the switch ``stages`` (or ``irc``, fitted already, with its own switch), which gives the calls of the
-    whole method on the texts scored; the texts called at either node are taken out of the samples. ``workers`` > 0
-    runs the windows in that many processes."""
-    import pandas as pd
-
+def _arrays(train, irc: CombinedIRC | None) -> dict:
+    """The values of the training texts and the calls of the automaton on them (fitted here without labels, or
+    ``irc``: fitted on these texts already, or read from a model of them)."""
     y = np.asarray(train["label"]).astype(int)
     _x, L, cr, t = values(train)
-    irc = irc if irc is not None else CombinedIRC(stages=stages).fit(measures(train))
-    res = irc.pool_result                                     # the calls under the switch of the automaton
-    arrays = {"y": y, "size": np.asarray(train["n_bytes"]).astype(np.int64), "L": L, "cr": cr, "t": t,
-              "out_of_samples": np.asarray(res["called_any_node"], dtype=bool),
-              "called": np.asarray(res["called"], dtype=bool)}
+    if irc is None:
+        irc = CombinedIRC().fit(measures(train))                              # no label is read
+    calls = irc.pool_result["called"] if hasattr(irc, "pool_result") else irc.predict(measures(train))["called"]
+    return {"y": y, "size": np.asarray(train["n_bytes"]).astype(np.int64), "L": L, "cr": cr, "t": t,
+            "called": np.asarray(calls, dtype=bool)}
+
+
+def scan(train, widths=WIDTHS, *, workers: int = 0, irc: CombinedIRC | None = None):
+    """(every cell of the scan as a DataFrame: W, K, accuracy of the whole method (the mean of the 10 draws) and its
+    standard deviation over the draws (accuracy_sd, ddof 1), accuracy of the pair alone, texts and AI share of the
+    pair's fit, texts scored; the chosen cell). The automaton is fitted on the training table without labels (or
+    ``irc``: fitted on it already, or irc_of(model) of a model fitted on it). ``workers`` > 0 runs the windows in that
+    many processes."""
+    import pandas as pd
+
+    arrays = _arrays(train, irc)
     if workers > 0:
         with ProcessPoolExecutor(workers, initializer=_scan_init, initargs=(arrays,)) as ex:
             rows = [r for part in ex.map(_scan_window, [int(w) for w in widths]) for r in part]
@@ -328,9 +334,56 @@ def choose(frame) -> dict:
     return {"W": int(row["W"]), "K": int(row["K"]), "accuracy": float(row["accuracy"]), "n_val": int(row["n_val"])}
 
 
+def validation(train, window: int = WINDOW, k: int = K, *, irc: CombinedIRC | None = None) -> dict:
+    """The validation of the cell (window, k) of the scan, on the training texts not drawn, the mean of its 10 draws:
+    accuracy (the value of the scan), FPR, FNR, balanced accuracy, TPR@FPR=1% and 5% (the texts that the automaton
+    calls rank above all others), the accuracy of the pair alone, and S = (TPR@1% + TPR@5% + balanced accuracy) / 3
+    of these means (select_llm.py). K must be on the grid of the window."""
+    a = _arrays(train, irc)
+    y, calls = a["y"], a["called"]
+    win = a["size"] // int(window)
+    base = pools(win, y, np.ones(len(y), dtype=bool))
+    ks = grid(min(min(len(h), len(b)) for h, b in base) // 4) if base else []
+    if int(k) not in ks:
+        raise ValueError(f"K = {k} is not on the grid of the window {window}: {ks}")
+    g = ks.index(int(k))
+    rows, pair_alone, n_val = [], [], 0
+    for r in range(REPEATS):
+        s_cr, s_t = samples(win, y, int(k), SEED + 1000 * r + g)
+        rest = np.ones(len(y), dtype=bool)
+        rest[s_cr] = False
+        rest[s_t] = False
+        aa, bb = s_cr[~calls[s_cr]], s_t[~calls[s_t]]
+        _c1, _c2, pair = calibrated_pair(aa, bb, a["L"], a["cr"], a["t"])
+        both = np.concatenate([aa, bb])
+        d = Logistic2(pair[both], y[both]).decision(pair)[rest]
+        rows.append(select_llm.measures(d, y[rest], d > 0, calls[rest]))
+        _c1, _c2, pair0 = calibrated_pair(s_cr, s_t, a["L"], a["cr"], a["t"])
+        both0 = np.concatenate([s_cr, s_t])
+        d0 = Logistic2(pair0[both0], y[both0]).decision(pair0)[rest]
+        pair_alone.append(float(np.mean((d0 > 0).astype(int) == y[rest])))
+        n_val = int(rest.sum())
+    out = {m: float(np.mean([x[m] for x in rows])) for m in rows[0]}
+    out.update({"W": int(window), "K": int(k), "accuracy_pair_alone": 100.0 * float(np.mean(pair_alone)), "n_val": n_val,
+                "S": select_llm.score_S(out["tpr1"], out["tpr5"], out["balanced_accuracy"])})
+    return out
+
+
 # ---------------------------------------------------------------------------------- the command line
 def _training_rows(table):
-    return table[table["role"] == "train"].reset_index(drop=True) if "role" in table else table
+    """The rows of the training set, in their order: in_training_set = 1 when the table has that column (its role is
+    then the split of the fine-tuned classifiers, as in data/mage.csv), else role = train, else every row."""
+    if "in_training_set" in table:
+        keep = (table["in_training_set"] == 1).to_numpy()
+        rule = "in_training_set = 1"
+    elif "role" in table:
+        keep = (table["role"] == "train").to_numpy()
+        rule = "role = train"
+    else:
+        return table
+    if not keep.all():
+        print(f"training rows ({rule}): {int(keep.sum()):,} of the {len(table):,} rows of the file")
+    return table[keep].reset_index(drop=True)
 
 
 def main(argv=None) -> int:
@@ -339,16 +392,16 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
     s = sub.add_parser("scan", help="choose W and K by validation on the training texts not drawn")
-    s.add_argument("--values", required=True, help="the values of ours_features.py with label (and role)")
+    s.add_argument("--values", required=True, help="the values of ours_features.py with label; it reads the rows with "
+                   "in_training_set = 1, else those with role = train, else every row, in their order")
     s.add_argument("--out", required=True, help="a CSV with every (W, K) of the scan")
     s.add_argument("--workers", type=int, default=3)
-    s.add_argument("--stages", default=DEFAULT_STAGES, choices=("one_stage", "two_stages", "one_node"))
     a = sub.add_parser("fit")
-    a.add_argument("--values", required=True, help="the values of ours_features.py with label (and role)")
+    a.add_argument("--values", required=True, help="the values of ours_features.py with label; it reads the rows with "
+                   "in_training_set = 1, else those with role = train, else every row, in their order")
     a.add_argument("--out", required=True)
-    a.add_argument("--window", type=int, default=WINDOW, help="W in bytes (the paper: 775)")
-    a.add_argument("--k", type=int, default=K, help="K Human and K AI texts per window and sample (the paper: 31)")
-    a.add_argument("--stages", default=DEFAULT_STAGES, choices=("one_stage", "two_stages", "one_node"))
+    a.add_argument("--window", type=int, default=WINDOW, help="W in bytes (the paper: 625)")
+    a.add_argument("--k", type=int, default=K, help="K Human and K AI texts per window and sample (the paper: 105)")
     a.add_argument("--language-model", default=LANGUAGE_MODEL)
     b = sub.add_parser("score")
     b.add_argument("--model", required=True)
@@ -357,14 +410,14 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     table = pd.read_csv(args.values, dtype={"text_sha256": str})
     if args.command == "scan":
-        frame, chosen = scan(_training_rows(table), stages=args.stages, workers=args.workers)
+        frame, chosen = scan(_training_rows(table), workers=args.workers)
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         frame.to_csv(args.out, index=False, float_format="%.6f")
         print(f"scan of {frame['W'].nunique()} windows, {len(frame)} cells: chosen W = {chosen['W']} bytes, K = {chosen['K']} "
               f"(accuracy {chosen['accuracy']:.2f}% on the {chosen['n_val']:,} training texts not drawn)")
         return 0
     if args.command == "fit":
-        model = fit(_training_rows(table), args.window, args.k, irc_stages=args.stages, language_model=args.language_model)
+        model = fit(_training_rows(table), args.window, args.k, language_model=args.language_model)
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(model, indent=1), encoding="utf-8")
         print(f"fitted on {model['n_train']:,} training texts (W = {model['tier_bytes']} bytes, K = {model['k_cr']}); the "

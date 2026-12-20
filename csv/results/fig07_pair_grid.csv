@@ -1,0 +1,34 @@
+panel,compressor_or_language_model,classifier,accuracy
+a,Ettin-150M,CR only,76.4768576217
+a,Ettin-150M,CR + length,81.0449525119
+a,Brotli,CR only,64.7233290153
+a,Brotli,CR + length,67.9685725337
+a,LZ77,CR only,64.217260242
+a,LZ77,CR + length,66.48474672
+a,LZMA2,CR only,62.2708938318
+a,LZMA2,CR + length,64.9560113701
+a,PPMd,CR only,62.378547792
+a,PPMd,CR + length,62.8370977941
+a,zlib,CR only,63.2715200481
+a,zlib,CR + length,61.9254311377
+a,Zopfli,CR only,63.2197958044
+a,Zopfli,CR + length,61.7817697366
+a,Zstandard,CR only,62.3781794294
+a,Zstandard,CR + length,61.4325927199
+a,Huffman,CR only,55.4204244765
+a,Huffman,CR + length,57.08935248
+a,bzip2,CR only,60.1068558413
+a,bzip2,CR + length,56.8735227126
+a,Length alone,Length alone,50.0
+b,Ettin-1B,CR only,73.2222822517
+b,Ettin-1B,CR + length,82.262083827
+b,Ettin-1B,T* only,88.5624957792
+b,Ettin-1B,T* + length,92.4884426245
+b,Ettin-1B,Calibrated pair,92.8782930079
+b,Ettin-1B,Calibrated pair + IRC,93.7652486754
+b,Ettin-150M,CR only,76.4768576217
+b,Ettin-150M,CR + length,81.0449525119
+b,Ettin-150M,T* only,92.0478196006
+b,Ettin-150M,T* + length,91.6042189793
+b,Ettin-150M,Calibrated pair,92.1536010511
+b,Ettin-150M,Calibrated pair + IRC,93.799045941

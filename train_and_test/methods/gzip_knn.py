@@ -5,9 +5,9 @@ Findings 2023). For a query text x1 and a reference text x2, as bytes of UTF-8:
 
     NCD(x1, x2) = (C(x1 x2) - min(C(x1), C(x2))) / max(C(x1), C(x2)),      x1 x2 = x1 + b" " + x2,
 
-with C(x) = len(gzip.compress(x)) at level 9. The reference texts are the TRAIN texts with their labels; the score of
-a query is the share of AI texts among its k nearest reference texts (a tie at the k-th place counts each tied text
-by its share); the nearest AI text against the nearest Human text breaks a tie of the vote.
+with C(x) = len(gzip.compress(x)) at level 9. The reference texts are the MAGE texts of the training data with their
+labels; the score of a query is the share of AI texts among its k nearest reference texts (a tie at the k-th place
+counts each tied text by its share); the nearest AI text against the nearest Human text breaks a tie of the vote.
 
 How C(x1 x2) is computed for every reference text: the compressor is fed x1 and the space once, its state is copied
 for each x2 and only x2 is compressed (raw deflate, level 9, memLevel 8: the settings of Python's gzip module). The
@@ -18,19 +18,21 @@ With C(x2) of the reference texts every distance is recomputed exactly afterward
 be evaluated without another run. Ties of the distance are broken by the lower row of the reference text. A query
 that is itself a reference text (the same SHA-256) is scored without itself.
 
-    python gzip_knn.py neighbours --reference ../data/mage_train.csv --queries ../data/test.csv --out gzknn_test
+    python gzip_knn.py neighbours --reference ../data/mage.csv --queries ../data/test.csv --out gzknn_test
                                   [--k 64] [--workers 8] [--shard 64] [--limit N]
-    python gzip_knn.py score --neighbours gzknn_test --k 1-64 --out gzip_knn_test.csv
+    python gzip_knn.py score --neighbours gzknn_test --k 1 --out gzip_knn_test.csv
 
 "neighbours" writes <out>/reference.npz and one file per shard of queries; a run that is started again computes only
 the shards that are missing. "score" writes one row per query: with one k, text_sha256, share_ai, margin and decision
 (above 0: AI); with a range of k, text_sha256 and the decision value with each k (k1 .. k64). k and the threshold on the
-decision value are chosen on validation queries (training texts scored without themselves), never on test texts:
-evaluate.py does it. In the paper the reference texts are the 291,630 balanced MAGE texts, the validation queries
-10,000 of them, and validation picks k = 1.
+decision value are chosen on validation queries (training texts scored without themselves), never on test texts.
+In the paper the reference texts are the 293,274 balanced MAGE texts (all of them, the 14,654 validation texts of the
+fine-tuned detectors included). k and the threshold were chosen in an earlier round of runs, on 10,000 validation
+queries against the 291,630 MAGE texts of that round, and are kept (RULE): k = 1, and a text is AI when its decision
+value is above 0.5067112673747144.
 
-Cost: every query is compressed against every reference text, so the work grows with their product (291,630
-reference texts and 388,806 queries, the run of the paper, are 113 billion pairs: a job for a cluster).
+Cost: every query is compressed against every reference text, so the work grows with their product (293,274
+reference texts and 1,062,979 test texts are 312 billion pairs: a job for a cluster).
 """
 from __future__ import annotations
 
@@ -45,6 +47,7 @@ import numpy as np
 LEVEL, MEM_LEVEL = 9, 8          # gzip.compress: level 9, zlib.DEF_MEM_LEVEL
 GZIP_EXTRA = 18                  # the 10 bytes of the gzip header and the 8 of its trailer
 NONE = 0xFFFFFFFF                # no neighbour (a class with fewer than K reference texts)
+RULE = {"k": 1, "threshold": 0.5067112673747144}   # the rule of the paper: AI when the decision value is above it
 
 
 def gzip_len(data: bytes) -> int:

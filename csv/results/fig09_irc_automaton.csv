@@ -1,0 +1,66 @@
+panel,element,printed,value,value_high,of
+b,title,"213,021 test texts",213021,,
+b,arc 'a penalty is coded',2.50 bits,2.499837,,
+b,arc 'a penalty is coded',"11,798 texts",11798,,
+b,arc 'no penalty',0.28 bits,0.280679,,
+b,arc 'no penalty',"201,223 texts",201223,,
+b,arc a* = 1.01,15.09 bits,15.093335,,
+b,leaf a* = 1.01,AI above 17.31 bits,17.312493,,
+b,leaf a* = 1.01,"0 of 31,541 texts",0,,31541
+b,arc a* = 1.07,4.14 bits,4.14205,,
+b,leaf a* = 1.07,AI above 6.36 bits,6.361208,,
+b,leaf a* = 1.07,"1,346 of 1,419 texts",1346,,1419
+b,arc a* = 1.08,3.78 bits,3.779885,,
+b,leaf a* = 1.08,AI above 6.00 bits,5.999043,,
+b,leaf a* = 1.08,"1,643 of 1,701 texts",1643,,1701
+b,arc a* = 1.09,3.41 bits,3.412976,,
+b,leaf a* = 1.09,AI above 5.63 bits,5.632133,,
+b,leaf a* = 1.09,"1,518 of 1,546 texts",1518,,1546
+b,arc a* = 1.10,3.27 bits,3.270764,,
+b,leaf a* = 1.10,AI above 5.49 bits,5.489922,,
+b,leaf a* = 1.10,"1,313 of 1,332 texts",1313,,1332
+b,arc a* = 2.00,6.75 bits,6.753485,,
+b,leaf a* = 2.00,AI above 8.97 bits,8.972643,,
+b,leaf a* = 2.00,281 of 376 texts,281,,376
+b,values left out (94 values),AI above 5.49 to 17.31 bits,5.493911,17.312493,
+b,values left out (94 values),"5,697 of 21,472 texts",5697,,21472
+b,second node (IRC-OT) (10 values),AI above 8.13 to 17.37 bits,8.134062,17.365283,
+b,second node (IRC-OT),"6,191 of 201,223 texts",6191,,201223
+d,title,"112,745 test texts",112745,,
+d,arc 'a temperature is coded',0.00 bits,3.1e-05,,
+d,arc 'a temperature is coded',"112,745 texts",112745,,
+d,arc 'no temperature',15.52 bits,15.517177,,
+d,arc 'no temperature',no test text,0,,
+d,arc T* = 0.50,15.52 bits,15.518038,,
+d,leaf T* = 0.50,AI above 0.00 bits,0.000892,,
+d,leaf T* = 0.50,no test text,0,,0
+d,arc T* = 0.80,3.55 bits,3.552615,,
+d,leaf T* = 0.80,AI at any saving,-11.964532,,
+d,leaf T* = 0.80,"22,823 of 22,823 texts",22823,,22823
+d,arc T* = 0.85,1.47 bits,1.470233,,
+d,leaf T* = 0.85,AI at any saving,-14.046914,,
+d,leaf T* = 0.85,"47,663 of 47,663 texts",47663,,47663
+d,arc T* = 0.90,1.12 bits,1.123308,,
+d,leaf T* = 0.90,AI at any saving,-14.393839,,
+d,leaf T* = 0.90,"39,243 of 39,243 texts",39243,,39243
+d,arc T* = 1.05,5.62 bits,5.617172,,
+d,leaf T* = 1.05,coded at any saving,-9.899975,,
+d,leaf T* = 1.05,182 texts on to IRC-RP,182,,
+d,arc T* = 2.00,15.52 bits,15.518038,,
+d,leaf T* = 2.00,coded above 0.00 bits,0.000892,,
+d,leaf T* = 2.00,no test text,0,,
+d,values left out (6 below 1),AI at any saving or above 0.00 bits,-7.747301,0.000892,
+d,values left out (6 below 1),"2,722 of 2,722 texts",2722,,2722
+d,values left out (18 above 1),112 texts on to IRC-RP,112,,
+d,second node (IRC-RP) (100 values),AI at any saving or above 0.10 to 4.49 bits,-6.206644,4.493796,
+d,second node (IRC-RP),262 of 294 texts,262,,294
+c,legend (grey band),Cost of the residual a*: 5.49 to 17.31 bits,5.489922,17.312493,
+c,band label,cost of the residual: 5.49 to 17.31 bits,5.489922,17.312493,
+c,legend,"Called AI: 11,798 (23 Human)",11798,,23
+c,legend,"Not called here (saving too small): 47,589 (4,483 AI)",47589,,4483
+c,legend,"Shown: 3,000 of the 59,387 with a* > 1",3000,,59387
+e,legend (grey band),Cost of the residual T* below 1: 0 bits in effect,-14.393839,-1.584071,
+e,legend,"Called AI: 112,451 (403 Human)",112451,,403
+e,legend,"T* above 1, not called here: 294 (275 AI)",294,,275
+e,legend,"Shown: 3,000 of the 112,745 texts",3000,,112745
+e,band label,cost of the yes arc: 0.000031 bits,3.0764e-05,,

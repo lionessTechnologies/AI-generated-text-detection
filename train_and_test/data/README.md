@@ -1,16 +1,19 @@
 # data
 
-This folder is empty in the repository. It is the place of the prepared text files, written by
-`python prepare_data.py --raw RAW --out data` (Section III-A of the paper):
+This folder is empty in the repository. `prepare_data.py` writes the texts of Section III-A of the paper here, from
+the raw files of the six public datasets (`--download` fetches them; step 1 of the root README.md gives the command):
 
-- `mage.csv`: the 291,630 balanced MAGE texts, with `text_sha256, label, n_bytes, in_training_set, role, text`
-  (`in_training_set` = 1 for the 240,082 texts of the training set, matched by length; `role` = `validation` for the
-  5% hold-out of the fine-tuned classifiers);
-- `test.csv`: the 425,160 test texts of the two protocols, with `text_sha256, dataset, label, n_bytes, in_a, in_b,
-  text` (386,586 texts in protocol (a), 325,766 in protocol (b));
-- `counts.csv`: the AI and Human texts of every dataset at every stage of the preparation.
+- `mage.csv`: the 293,274 balanced MAGE texts, after the step on hybrid texts: `text_sha256, label, n_bytes,
+  in_training_set, role, text`. `in_training_set` = 1 for the 244,062 texts of the training set (matched by length);
+  `role` = `validation` for the 14,654 texts that the fine-tuned classifiers hold out (they learn from the other
+  278,620).
+- `test.csv`: the 1,062,979 texts of test set (b): `text_sha256, dataset, label, n_bytes, in_a, text`; `in_a` = 1 for
+  the 325,766 texts of test set (a), matched by length within each dataset.
+- `counts.csv`: the AI and Human texts of every dataset at every stage.
 
-Label 1 = AI, 0 = Human. Read the files with `pandas.read_csv(path, keep_default_na=False)`, so that a text such as
-"NA" stays a text. The texts are not distributed here: they come from the six public datasets of the paper (MAGE,
-GPT-wiki-intro, HC3, IDMGSP, M4GT-Bench and RAID), downloaded from their sources (`prepare_data.py --download`).
-`text_sha256` is the SHA-256 digest of the canonical form of a text (`canonical` and `digest` in `prepare_data.py`).
+`--order ../csv/per_text/mage_texts.csv.gz` gives `mage.csv` the row order and the hold-out of the paper's runs (the
+rows of the training set in that order are its fit order). Without `--order`, the rows follow the raw files and the
+hold-out is drawn over that order, so it is not the paper's (14,664 texts instead of 14,654). Label 1 = AI, 0 = Human.
+`text_sha256` is the SHA-256 digest of the canonical form of a text (`canonical` and `digest` in `prepare_data.py`),
+the key of the files in `csv/per_text/`. Read the files with `pandas.read_csv(path, keep_default_na=False)`, so that a
+text such as "NA" stays a text.

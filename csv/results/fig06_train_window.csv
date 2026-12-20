@@ -1,0 +1,159 @@
+method,train_window_bytes,best_K,accuracy
+Our method (Ettin-150M),2000,80,87.259957
+Our method (Ettin-150M),1975,119,87.339944
+Our method (Ettin-150M),1950,258,87.301196
+Our method (Ettin-150M),1925,131,87.297126
+Our method (Ettin-150M),1900,137,87.356508
+Our method (Ettin-150M),1875,210,87.419745
+Our method (Ettin-150M),1850,150,87.343661
+Our method (Ettin-150M),1825,156,87.515752
+Our method (Ettin-150M),1800,162,87.474992
+Our method (Ettin-150M),1775,168,87.41041
+Our method (Ettin-150M),1750,262,87.376867
+Our method (Ettin-150M),1725,180,87.406884
+Our method (Ettin-150M),1700,122,87.409171
+Our method (Ettin-150M),1675,191,87.477148
+Our method (Ettin-150M),1650,17,86.724271
+Our method (Ettin-150M),1625,22,87.069591
+Our method (Ettin-150M),1600,44,87.350734
+Our method (Ettin-150M),1575,87,87.266329
+Our method (Ettin-150M),1550,140,87.404827
+Our method (Ettin-150M),1525,131,87.304208
+Our method (Ettin-150M),1500,152,87.376236
+Our method (Ettin-150M),1475,56,87.399225
+Our method (Ettin-150M),1450,80,87.371387
+Our method (Ettin-150M),1425,118,87.375771
+Our method (Ettin-150M),1400,338,87.364469
+Our method (Ettin-150M),1375,141,87.363258
+Our method (Ettin-150M),1350,108,87.400984
+Our method (Ettin-150M),1325,165,87.426291
+Our method (Ettin-150M),1300,87,87.435282
+Our method (Ettin-150M),1275,64,87.361812
+Our method (Ettin-150M),1250,143,87.495264
+Our method (Ettin-150M),1225,35,87.035815
+Our method (Ettin-150M),1200,76,87.266824
+Our method (Ettin-150M),1175,61,87.40605
+Our method (Ettin-150M),1150,123,87.444061
+Our method (Ettin-150M),1125,67,87.380048
+Our method (Ettin-150M),1100,136,87.363617
+Our method (Ettin-150M),1075,115,87.450923
+Our method (Ettin-150M),1050,50,87.441311
+Our method (Ettin-150M),1025,202,87.396364
+Our method (Ettin-150M),1000,80,87.459726
+Our method (Ettin-150M),975,29,87.20532
+Our method (Ettin-150M),950,97,87.427296
+Our method (Ettin-150M),925,71,87.44242
+Our method (Ettin-150M),900,88,87.358793
+Our method (Ettin-150M),875,58,87.401121
+Our method (Ettin-150M),850,122,87.446814
+Our method (Ettin-150M),825,16,87.212763
+Our method (Ettin-150M),800,53,87.425117
+Our method (Ettin-150M),775,110,87.429103
+Our method (Ettin-150M),750,39,87.429148
+Our method (Ettin-150M),725,146,87.452641
+Our method (Ettin-150M),700,35,87.247038
+Our method (Ettin-150M),675,45,87.428551
+Our method (Ettin-150M),650,49,87.428266
+Our method (Ettin-150M),625,105,87.526111
+Our method (Ettin-150M),600,63,87.359529
+Our method (Ettin-150M),575,96,87.420222
+Our method (Ettin-150M),550,12,87.236495
+Our method (Ettin-150M),525,87,87.422459
+Our method (Ettin-150M),500,67,87.413105
+Our method (Ettin-150M),475,79,87.377237
+Our method (Ettin-150M),450,15,87.301288
+Our method (Ettin-150M),425,103,87.463219
+Our method (Ettin-150M),400,44,87.410143
+Our method (Ettin-150M),375,19,87.433189
+Our method (Ettin-150M),350,22,87.419112
+Our method (Ettin-150M),325,25,87.453622
+Our method (Ettin-150M),300,25,87.51376
+Our method (Ettin-150M),275,17,87.397207
+Our method (Ettin-150M),250,15,87.481739
+Our method (Ettin-150M),225,15,87.430959
+Our method (Ettin-150M),200,17,87.524736
+Our method (Ettin-150M),175,20,87.48881
+Our method (Ettin-150M),150,13,87.495811
+Our method (Ettin-150M),125,15,87.518559
+Our method (Ettin-150M),100,14,87.48141
+Our method (Ettin-150M),75,15,87.426784
+Our method (Ettin-150M),50,11,87.402467
+Fast-DetectGPT (Falcon-7B),2000,176,65.66842
+Fast-DetectGPT (Falcon-7B),1975,53,65.814338
+Fast-DetectGPT (Falcon-7B),1950,36,66.398383
+Fast-DetectGPT (Falcon-7B),1925,36,67.293825
+Fast-DetectGPT (Falcon-7B),1900,24,67.662739
+Fast-DetectGPT (Falcon-7B),1875,16,67.015035
+Fast-DetectGPT (Falcon-7B),1850,16,67.063648
+Fast-DetectGPT (Falcon-7B),1825,25,67.748737
+Fast-DetectGPT (Falcon-7B),1800,16,67.688735
+Fast-DetectGPT (Falcon-7B),1775,25,67.371757
+Fast-DetectGPT (Falcon-7B),1750,26,67.706247
+Fast-DetectGPT (Falcon-7B),1725,450,67.398016
+Fast-DetectGPT (Falcon-7B),1700,42,67.542431
+Fast-DetectGPT (Falcon-7B),1675,482,67.318199
+Fast-DetectGPT (Falcon-7B),1650,18,62.305775
+Fast-DetectGPT (Falcon-7B),1625,71,62.881714
+Fast-DetectGPT (Falcon-7B),1600,44,63.641213
+Fast-DetectGPT (Falcon-7B),1575,53,63.710956
+Fast-DetectGPT (Falcon-7B),1550,25,63.799731
+Fast-DetectGPT (Falcon-7B),1525,10,64.894009
+Fast-DetectGPT (Falcon-7B),1500,10,64.445041
+Fast-DetectGPT (Falcon-7B),1475,14,65.277393
+Fast-DetectGPT (Falcon-7B),1450,42,65.286264
+Fast-DetectGPT (Falcon-7B),1425,135,65.757669
+Fast-DetectGPT (Falcon-7B),1400,146,65.89677
+Fast-DetectGPT (Falcon-7B),1375,233,66.117681
+Fast-DetectGPT (Falcon-7B),1350,10,67.035191
+Fast-DetectGPT (Falcon-7B),1325,10,67.056504
+Fast-DetectGPT (Falcon-7B),1300,15,66.672775
+Fast-DetectGPT (Falcon-7B),1275,24,67.446713
+Fast-DetectGPT (Falcon-7B),1250,16,67.308903
+Fast-DetectGPT (Falcon-7B),1225,59,63.471323
+Fast-DetectGPT (Falcon-7B),1200,16,64.028831
+Fast-DetectGPT (Falcon-7B),1175,13,65.103389
+Fast-DetectGPT (Falcon-7B),1150,35,64.768743
+Fast-DetectGPT (Falcon-7B),1125,27,65.355877
+Fast-DetectGPT (Falcon-7B),1100,10,65.618334
+Fast-DetectGPT (Falcon-7B),1075,14,66.456367
+Fast-DetectGPT (Falcon-7B),1050,46,66.685906
+Fast-DetectGPT (Falcon-7B),1025,10,66.948049
+Fast-DetectGPT (Falcon-7B),1000,78,67.174349
+Fast-DetectGPT (Falcon-7B),975,71,64.47054
+Fast-DetectGPT (Falcon-7B),950,86,64.385755
+Fast-DetectGPT (Falcon-7B),925,87,65.230312
+Fast-DetectGPT (Falcon-7B),900,10,66.320273
+Fast-DetectGPT (Falcon-7B),875,10,66.750703
+Fast-DetectGPT (Falcon-7B),850,31,66.869383
+Fast-DetectGPT (Falcon-7B),825,35,64.247697
+Fast-DetectGPT (Falcon-7B),800,27,65.067464
+Fast-DetectGPT (Falcon-7B),775,14,66.037824
+Fast-DetectGPT (Falcon-7B),750,105,66.23953
+Fast-DetectGPT (Falcon-7B),725,21,66.977577
+Fast-DetectGPT (Falcon-7B),700,41,65.093588
+Fast-DetectGPT (Falcon-7B),675,23,65.640886
+Fast-DetectGPT (Falcon-7B),650,19,66.401021
+Fast-DetectGPT (Falcon-7B),625,29,66.779448
+Fast-DetectGPT (Falcon-7B),600,10,65.462232
+Fast-DetectGPT (Falcon-7B),575,169,66.204506
+Fast-DetectGPT (Falcon-7B),550,11,65.130535
+Fast-DetectGPT (Falcon-7B),525,23,66.061444
+Fast-DetectGPT (Falcon-7B),500,105,66.690017
+Fast-DetectGPT (Falcon-7B),475,10,66.440646
+Fast-DetectGPT (Falcon-7B),450,11,65.923839
+Fast-DetectGPT (Falcon-7B),425,18,66.717235
+Fast-DetectGPT (Falcon-7B),400,27,66.282462
+Fast-DetectGPT (Falcon-7B),375,12,66.336665
+Fast-DetectGPT (Falcon-7B),350,70,65.746811
+Fast-DetectGPT (Falcon-7B),325,15,66.233917
+Fast-DetectGPT (Falcon-7B),300,34,66.361144
+Fast-DetectGPT (Falcon-7B),275,13,66.27488
+Fast-DetectGPT (Falcon-7B),250,13,66.807245
+Fast-DetectGPT (Falcon-7B),225,18,66.508506
+Fast-DetectGPT (Falcon-7B),200,16,66.639097
+Fast-DetectGPT (Falcon-7B),175,49,66.294876
+Fast-DetectGPT (Falcon-7B),150,13,66.691888
+Fast-DetectGPT (Falcon-7B),125,18,67.046228
+Fast-DetectGPT (Falcon-7B),100,49,66.655489
+Fast-DetectGPT (Falcon-7B),75,16,66.603477
+Fast-DetectGPT (Falcon-7B),50,10,66.570052

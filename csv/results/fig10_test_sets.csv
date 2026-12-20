@@ -1,0 +1,39 @@
+test_set,panel,row,quantity,value
+a,title,,texts,325766
+a,top,0-1k,AI texts,45460
+a,top,0-1k,Human texts,45460
+a,top,1-2k,AI texts,99592
+a,top,1-2k,Human texts,99592
+a,top,2-3k,AI texts,11891
+a,top,2-3k,Human texts,11891
+a,top,3-4k,AI texts,3739
+a,top,3-4k,Human texts,3739
+a,top,4-5k,AI texts,2201
+a,top,4-5k,Human texts,2201
+a,bottom,Our method (Ettin-150M),FPR (%),1.6843992313501102
+a,bottom,LoRA classifier (Falcon-7B),FPR (%),10.540080916977217
+a,bottom,DeBERTa-v3-large,FPR (%),8.447167598828607
+a,bottom,GPTTrace-1B (Ettin-1B),FPR (%),8.160458734183432
+a,bottom,Fast-DetectGPT (Falcon-7B),FPR (%),19.83293937068304
+a,bottom,Binoculars (Ettin-150M),FPR (%),24.267541732409153
+a,bottom,gzip-kNN,FPR (%),12.154736835642762
+a,bottom,Length only,FPR (%),50.76404535771075
+b,title,,texts,1062979
+b,top,0-1k,AI texts,301888
+b,top,0-1k,Human texts,99645
+b,top,1-2k,AI texts,317341
+b,top,1-2k,Human texts,177741
+b,top,2-3k,AI texts,119767
+b,top,2-3k,Human texts,20079
+b,top,3-4k,AI texts,6293
+b,top,3-4k,Human texts,10772
+b,top,4-5k,AI texts,3132
+b,top,4-5k,Human texts,6321
+b,bottom,Our method (Ettin-150M),FPR (%),2.564646265553571
+b,bottom,LoRA classifier (Falcon-7B),FPR (%),10.20574901925877
+b,bottom,DeBERTa-v3-large,FPR (%),7.723535882094875
+b,bottom,GPTTrace-1B (Ettin-1B),FPR (%),8.852421493015598
+b,bottom,Fast-DetectGPT (Falcon-7B),FPR (%),19.36322884211865
+b,bottom,Binoculars (Ettin-150M),FPR (%),23.049993959778483
+b,bottom,gzip-kNN,FPR (%),14.00949904310175
+b,bottom,Length only,FPR (%),49.30632824471163

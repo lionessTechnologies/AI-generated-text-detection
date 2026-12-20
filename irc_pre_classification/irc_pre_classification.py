@@ -1,8 +1,8 @@
 """IRC pre-classification (unsupervised): the stages of Incremental Residual Compression that call a text AI before
 any classifier sees it, one after the other.
 
-    1. Unsupervised IRC-RP   (unsupervised_irc_rp.py)   the repetition penalty a*
-    2. Unsupervised IRC-OT   (unsupervised_irc_ot.py)   the optimal softmax temperature T*, on the texts IRC-RP leaves
+    1. IRC-RP   (unsupervised_irc_rp.py)   the repetition penalty a*
+    2. IRC-OT   (unsupervised_irc_ot.py)   the optimal softmax temperature T*, on the texts IRC-RP leaves
 
 Each stage fits an automaton on a POOL OF UNLABELED TEXTS (training texts, without their labels) and
 then decides every text with the pool's costs: a text whose saving exceeds the cost of signalling it is kept, and a
@@ -10,7 +10,7 @@ kept text is called AI (IRC-OT: only when its T* is below 1). A text is called b
 texts that no stage calls go on to the classifier. No label is read anywhere: the stages are UNSUPERVISED.
 
 The default, stages ("rp", "ot"), is the cascade "IRC-RP, then IRC-OT". Our method uses the combined automaton of
-combined_irc.py, of which this cascade is the special case CombinedIRC(force="RO", stages="two_stages").
+combined_irc.py, of which this cascade is the special case CombinedIRC(force="RO").
 
     from irc_pre_classification import IRCPreClassification
 
@@ -34,7 +34,7 @@ except ImportError:
     import unsupervised_irc_rp as _rp
 
 ORDER = ("rp", "ot")
-NAMES = {"rp": "Unsupervised IRC-RP", "ot": "Unsupervised IRC-OT"}
+NAMES = {"rp": "IRC-RP", "ot": "IRC-OT"}
 
 
 class IRCPreClassification:

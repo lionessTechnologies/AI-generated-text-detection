@@ -25,9 +25,12 @@ The recipe (every preset)
   Texts       whole and unchanged; the tokens of a text with the special tokens of its tokenizer; a text longer than
               the token limit keeps its first tokens and its closing special tokens.
   Hold-out    the texts with role = validation: never given to the optimizer; they serve the evaluations, early
-              stopping and, later, the threshold. In the paper: 5% of every cell (label, tier = min(n_bytes // 1000, 4))
-              of the 291,630 MAGE texts in their order, drawn by numpy.random.default_rng([20261120, label, tier])
-              (holdout_mask), that is 14,582 texts; without a column role, train draws the hold-out by this rule.
+              stopping and, later, the threshold. In the paper: 14,654 of the 293,274 MAGE texts (7,327 per class),
+              the texts that the rule holdout_mask draws (5% of every cell (label, tier = min(n_bytes // 1000, 4)), by
+              numpy.random.default_rng([20261120, label, tier])) from the 293,818 balanced MAGE texts before the last
+              check of the data, which removed 272 pairs of texts, 38 of them held out; prepare_data.py writes the
+              column role. The other 278,620 texts are trained on. Without a column role, train draws the hold-out by
+              holdout_mask over the rows of the file.
   Order       epoch e trains the other texts in the order numpy.random.default_rng([20261120, e]).permutation(n) of
               their places in the file, 64 texts per optimizer step (the last step of an epoch takes the rest).
   Loss        the cross-entropy of the two logits, summed over the texts of a step and divided by their number,
@@ -61,8 +64,8 @@ Commands (from the folder train_and_test; the file of a method sets its preset)
     python methods/gpttrace.py train --train TRAIN.csv --out DETECTOR
     python methods/gpttrace.py score --detector DETECTOR --texts TEXTS.csv --out SCORES.csv
 
-for example with TRAIN.csv = data/mage.csv (the 291,630 MAGE texts of prepare_data.py), DETECTOR =
-detectors/gpttrace-1b, TEXTS.csv = data/test.csv and SCORES.csv = scores/gpttrace-1b_test.csv; deberta.py and
+for example with TRAIN.csv = data/mage.csv (the 293,274 MAGE texts of prepare_data.py), DETECTOR =
+detectors/gpttrace-1b, TEXTS.csv = data/test.csv and SCORES.csv = out/gpttrace-1b_test.csv; deberta.py and
 lora_classifier.py in the same way (python methods/finetuning.py train --model PRESET does the same). train reads a CSV with the columns text, label (1 = AI, 0 = Human) and role
 (train or validation; another column with --role-column); other columns are ignored, and the order of the rows is the
 order of the recipe. It writes into the folder DETECTOR the kept model (an encoder: config.json, model.safetensors and
@@ -79,20 +82,20 @@ of the input. Started again, it skips the texts whose rows are written (a last l
 first). The evaluation fits the threshold on the scores of the hold-out texts: --role validation with the training
 file as --texts scores those texts only.
 
-Hardware and time of the paper's runs: one Quadro RTX 6000 (24 GB) for an encoder, GPTTrace-1B 22.0 h (peak GPU
-memory 19.3 GB), DeBERTa-v3-large 15.7 h and GPTTrace-150M 3.1 h; the LoRA classifier 30.1 h on two RTX 6000 GPUs,
+Hardware and time of the paper's runs: one Quadro RTX 6000 (24 GB) for an encoder, GPTTrace-1B 21.9 h (peak GPU
+memory 19.3 GB), DeBERTa-v3-large 9.6 h and GPTTrace-150M 3.2 h; the LoRA classifier 23.8 h on two RTX 6000 GPUs,
 every optimizer step split over the two (each took half of the 64 texts, and the gradients were summed; peak memory
 19.2 GB per GPU). This module runs one process on one GPU: the same optimizer steps up to the order of floating-point
 sums, in more hours for the LoRA classifier.
 
-The paper's runs (277,048 texts trained on, 4,329 optimizer steps per epoch, an evaluation every 542 steps), at the
-best evaluation on the 14,582 hold-out texts:
+The paper's runs (278,620 texts trained on, 4,354 optimizer steps per epoch, an evaluation every 545 steps), at the
+best evaluation on the 14,654 hold-out texts:
 
     name              best evaluation   steps run (planned)   validation loss   accuracy at 0
-    gpttrace-150m     step 4,329        4,329 (4,329)         0.0900            96.62%
-    gpttrace-1b       step 4,336        5,962 (12,987)        0.0749            97.28%
-    deberta-v3-large  step 3,794        5,420 (12,987)        0.0823            96.89%
-    lora-falcon-7b    step 8,130        9,756 (12,987)        0.0573            98.07%
+    gpttrace-150m     step 4,354        4,354 (4,354)         0.0593            97.83%
+    gpttrace-1b       step 4,905        6,540 (13,062)        0.0593            98.08%
+    deberta-v3-large  step 1,635        3,270 (13,062)        0.1033            96.62%
+    lora-falcon-7b    step 5,995        7,630 (13,062)        0.0406            98.74%
 
 Their float32 weights were not kept (a float16 copy was kept for DeBERTa-v3-large and for the adapters and the head of
 the LoRA classifier), so a new run repeats the recipe but not the exact scores: GPU kernels that are not deterministic

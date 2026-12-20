@@ -74,7 +74,7 @@ of Ettin-150M in the paper are float32.
     values = feat.features(text)                         # the names of COLUMNS without text_sha256
     feat.stats                                           # counts only: evaluated temperatures, fallbacks, ...
 
-    python ours_features.py --texts data/texts.csv --out scores/ours_features.csv
+    python ours_features.py --texts data/texts.csv --out out/ours_features.csv
                             [--model jhu-clsp/ettin-decoder-150m] [--device cpu|cuda] [--limit N]
                             [--self-check N] [--mode exact|approx] [--dtype fp32|fp16]
 

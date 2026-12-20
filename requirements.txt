@@ -4,13 +4,13 @@
 #   B200 cluster:     PyTorch 2.15, Transformers 5.22
 #   laptop (CPU):     Python 3.14, NumPy 2.5, pandas 3.1
 
-# irc_pre_classification/, prepare_data.py, methods/ours.py, methods/length_only.py, methods/gzip_knn.py and
-# evaluate.py
+# irc_pre_classification/, prepare_data.py, evaluate.py and, in methods/, ours.py, select_llm.py, length_only.py,
+# gzip_knn.py and the decision rule of zero_shot_pair.py
 numpy
 pandas
 
 # only the modules that read a text with a language model (methods/ours_features.py, ours_features_reference.py,
-# zero_shot_pair.py, binoculars_released.py, finetuning.py with gpttrace.py, deberta.py, lora_classifier.py) and their tests
+# zero_shot_pair.py, finetuning.py with gpttrace.py, deberta.py, lora_classifier.py) and their tests
 torch
 transformers
 # the tokenizer of DeBERTa-v3-large (methods/deberta.py)

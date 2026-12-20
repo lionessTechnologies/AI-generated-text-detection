@@ -4,8 +4,8 @@ datasets. The recipe (float32, 3 epochs, peak learning rate 5e-5, texts of up to
 5% validation hold-out) and the code are in finetuning.py; --size 150m gives GPTTrace-150M.
 
     python methods/gpttrace.py train --train data/mage.csv --out detectors/gpttrace-1b
-    python methods/gpttrace.py score --detector detectors/gpttrace-1b --texts data/test.csv --out scores/gpttrace-1b_test.csv
-    python methods/gpttrace.py score --detector detectors/gpttrace-1b --texts data/mage.csv --role validation --out scores/gpttrace-1b_validation.csv
+    python methods/gpttrace.py score --detector detectors/gpttrace-1b --texts data/test.csv --out out/gpttrace-1b_test.csv
+    python methods/gpttrace.py score --detector detectors/gpttrace-1b --texts data/mage.csv --role validation --out out/gpttrace-1b_validation.csv
 
 The score of a text is logit(AI) - logit(Human); evaluate.py fits the threshold on the validation hold-out.
 """

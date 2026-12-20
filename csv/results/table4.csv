@@ -1,0 +1,18 @@
+compressor_or_language_model,kind,CR_only,CR_plus_length,our_method,test_texts_CR,test_texts_our_method
+Brotli,classical compressor,64.723329,67.968573,,325766,
+LZ77,classical compressor,64.21726,66.484747,,325766,
+LZMA2,classical compressor,62.270894,64.956011,,325766,
+PPMd,classical compressor,62.378548,62.837098,,325766,
+zlib,classical compressor,63.27152,61.925431,,325766,
+Zopfli,classical compressor,63.219796,61.78177,,325766,
+Zstandard,classical compressor,62.378179,61.432593,,325766,
+Huffman,classical compressor,55.420424,57.089352,,325766,
+bzip2,classical compressor,60.106856,56.873523,,325766,
+Pythia-14M,language model,74.873345,77.681188,87.628727,325766,325766
+Ettin-17M,language model,76.132009,79.206701,91.093638,325766,325766
+Ettin-32M,language model,76.272662,79.692202,92.496025,325766,325766
+Ettin-150M,language model,76.476858,81.044953,93.799046,325766,325766
+Ettin-1B,language model,73.222282,82.262084,93.765249,325766,325766
+Qwen2.5-0.5B-Base,language model,75.507512,80.646231,93.473598,325766,325766
+Qwen3-0.6B-Base,language model,73.513074,77.201795,93.767735,325766,325766
+Falcon-7B-Base,language model,72.902461,84.454841,91.763034,325758,325751

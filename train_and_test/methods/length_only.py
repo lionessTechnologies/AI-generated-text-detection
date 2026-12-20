@@ -1,17 +1,19 @@
 """Length only: the baseline that reads nothing of a text but its length.
 
-The rule of the paper reads no label: it calls AI the longer half of the texts of a test protocol. The length of a text
-is taken in steps of 50 bytes, step = 50 floor(n_bytes / 50), and the cut is the step that splits the texts of the
-protocol most nearly in half: of the distinct steps c, the one whose share of texts with a step of at least c is
-nearest to one half (the smaller of equal ones). A text is AI when its step is at least the cut, and the step itself is
-its score for AUROC and TPR. In the paper the cut is 1,150 bytes in protocol (a) and 1,200 bytes in protocol (b).
+The rule of the paper reads no label: it calls AI the longer half of the texts of a test set. The length of a text is
+taken in steps of 50 bytes, step = 50 floor(n_bytes / 50), and the cut is the step that splits the texts of the set
+most nearly in half: of the distinct steps c, the one whose share of texts with a step of at least c is nearest to one
+half (the smaller of equal ones). A text is AI when its step is at least the cut, and the step itself is its score for
+AUROC and TPR. In the paper the cut is 1,200 bytes in test set (a) (balanced accuracy 50.00%) and 1,150 bytes in test
+set (b) (51.21%).
 
-Why it is in the tables: in a set that holds as many Human as AI texts at every length, as protocol (b) and the
+Why it is in the tables: in a set that holds as many Human as AI texts at every length, as test set (a) and the
 training set do, no rule on the length alone can do better than chance, and this rule gives exactly 50% accuracy.
 
-    python length_only.py --texts ../scores/test_texts.csv.gz [--protocol in_a]
+    python length_only.py --texts TEST_TEXTS.csv [--subset in_a]
 
-The table needs the column n_bytes, and label (1 = AI, 0 = Human) for the accuracy that is printed.
+The table needs the column n_bytes, and label (1 = AI, 0 = Human) for the accuracy that is printed; --subset names a
+0/1 column that selects the texts (in_a: test set (a)), all the rows otherwise.
 """
 from __future__ import annotations
 
@@ -49,15 +51,17 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--texts", required=True, help="a table with n_bytes and label")
-    ap.add_argument("--protocol", default="", help="a 0/1 column of the table that selects the texts (in_a, in_b)")
+    ap.add_argument("--subset", default="", help="a 0/1 column of the table that selects the texts (in_a)")
     args = ap.parse_args()
     table = pd.read_csv(args.texts)
-    if args.protocol:
-        table = table[table[args.protocol] == 1]
+    if args.subset:
+        table = table[table[args.subset] == 1]
     score, pred = median_cut(table["n_bytes"])
-    acc = float(np.mean(pred == table["label"].to_numpy()))
+    y = table["label"].to_numpy()
+    fpr, fnr = 100 * np.mean(pred[y == 0] == 1), 100 * np.mean(pred[y == 1] == 0)
     print(f"{len(table):,} texts: AI when the length is at least {score[pred == 1].min():,.0f} bytes (step of 50 bytes); "
-          f"{100 * pred.mean():.2f}% called AI, accuracy {100 * acc:.2f}%")
+          f"{100 * pred.mean():.2f}% called AI, accuracy {100 * np.mean(pred == y):.2f}%, balanced accuracy "
+          f"{100 - (fpr + fnr) / 2:.2f}%")
     return 0
 
 

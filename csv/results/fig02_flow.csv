@@ -1,0 +1,45 @@
+box,quantity,value
+test texts,texts,325766
+test texts,Human,162883
+test texts,AI,162883
+branch IRC-RP first,texts,213021
+branch IRC-OT first,texts,112745
+"first stage, branch IRC-RP first: IRC-RP",called AI,11798
+"first stage, branch IRC-RP first: IRC-RP",correct,11775
+"first stage, branch IRC-RP first: IRC-RP",wrong,23
+"first stage, branch IRC-RP first: IRC-RP",ACC (%),99.80505170367859
+"first stage, branch IRC-OT first: IRC-OT",called AI,112451
+"first stage, branch IRC-OT first: IRC-OT",correct,112048
+"first stage, branch IRC-OT first: IRC-OT",wrong,403
+"first stage, branch IRC-OT first: IRC-OT",ACC (%),99.6416216841113
+"second stage, branch IRC-RP first: IRC-OT",called AI,6191
+"second stage, branch IRC-RP first: IRC-OT",correct,6191
+"second stage, branch IRC-RP first: IRC-OT",wrong,0
+"second stage, branch IRC-RP first: IRC-OT",ACC (%),100
+"second stage, branch IRC-OT first: IRC-RP",called AI,262
+"second stage, branch IRC-OT first: IRC-RP",correct,262
+"second stage, branch IRC-OT first: IRC-RP",wrong,0
+"second stage, branch IRC-OT first: IRC-RP",ACC (%),100
+branch IRC-RP first,not called by the first stage,201223
+branch IRC-OT first,not called by the first stage,294
+first IRC stage,called AI,124249
+second IRC stage,called AI,6453
+branch IRC-RP first,No IRC,195032
+branch IRC-OT first,No IRC,32
+calibrated pair,texts,195064
+calibrated pair,Human,162457
+calibrated pair,AI,32607
+pair calls AI,texts (mean of 10 refits),17467.6
+pair calls AI,correct,15150
+pair calls AI,wrong,2317.5999999999985
+pair calls AI,ACC (%),86.7320066866656
+pair calls Human,texts (mean of 10 refits),177596.4
+pair calls Human,correct,160139.4
+pair calls Human,wrong,17457
+pair calls Human,ACC (%),90.17040885963905
+in all,correct,305565.4
+in all,ACC (%),93.79904594095149
+in all,errors,20200.599999999977
+in all,errors of the automaton,426
+in all,errors of the pair,19774.600000000006
+in all,refits of the pair,10
