@@ -47,7 +47,7 @@ python train_and_test/evaluate.py --scores csv/per_text --check
 
 This fits every method on the stored values of its training and validation texts (our method: the combined IRC
 automaton and 10 refits of the calibrated pair, at W = 625 bytes and K = 105), prints Tables 1 and 2 for test set (a)
-and test set (b) and checks all 292 numbers of the two tables against the paper. No text, no language model and no
+and test set (b) and checks all 268 numbers of the two tables against the paper. No text, no language model and no
 GPU are needed. `--results DIR` writes the two tables as CSV files, `--models DIR` the fitted models.
 
 The language model that the validation score S picks for each method:

@@ -32,12 +32,14 @@ every measure of that method (Fast-DetectGPT: 30 texts of test set (a), 48 of te
 validation score S of the language model of each method, on its own validation texts (select_llm.py).
 
 The measures, in %, on all the texts of a test set and on each dataset alone: ACC, FPR, FNR, the balanced accuracy
-100 - (FPR + FNR) / 2, AUROC (the rank statistic, tied scores sharing their average rank) and TPR@FPR=f (the share of
+100 - (FPR + FNR) / 2, F1 (the F1 score of the AI class), Macro-F1 (the mean of the F1 scores of the AI and of the
+Human class), AUROC (the rank statistic, tied scores sharing their average rank) and TPR@FPR=f (the share of
 the AI texts whose score is above the (floor(f n_H) + 1)-th highest score of the n_H Human texts); a dataset-macro
 value is the mean over the five datasets; S = (TPR@FPR=1% + TPR@FPR=5% + balanced accuracy) / 3 on all the texts.
 Table 1: the balanced accuracy and the ACC on each dataset (test set (a), where the two are equal: the ACC alone).
-Table 2: FPR; the dataset-macro value and the value on all the texts of ACC (test set (b) only), of the balanced
-accuracy and of AUROC; TPR@FPR=1%, TPR@FPR=5%; S.
+Table 2: FPR; the dataset-macro ACC (test set (b) only), balanced accuracy, F1 and Macro-F1; TPR@FPR=1%, TPR@FPR=5%;
+S. Beside it, not in the paper's table: the pooled ACC, balanced accuracy, F1 and Macro-F1, that is, the values on all the
+texts of a test set at once, and AUROC (dataset-macro and pooled).
 
   --check [FILE]   compare every number of the two tables with the numbers printed in the paper (default
                    tests/paper_tables.json), as printed; exit 1 on any difference
@@ -80,10 +82,11 @@ OURS_WINDOW, OURS_K = ours.WINDOW, ours.K       # 625 bytes and 105 texts: the c
 PAIR_WIDTHS = zero_shot_pair.WIDTHS             # the candidate windows of Fast-DetectGPT and Binoculars
 GZIP_KS = range(1, 65)
 CHUNK = 200_000                                 # texts per call of the automaton
-TABLE2 = [("FPR", "FPR"), ("Dataset-macro ACC", "accuracy_macro"), ("ACC", "accuracy"),
-          ("Dataset-macro Balanced ACC", "balanced_accuracy_macro"), ("Balanced ACC", "balanced_accuracy"),
-          ("TPR@FPR=1%", "TPR@FPR=1%"), ("TPR@FPR=5%", "TPR@FPR=5%"), ("Dataset-macro AUROC", "AUROC_macro"),
-          ("AUROC", "AUROC"), ("S", "S")]       # (column of the paper, value)
+TABLE2 = [("FPR", "FPR"), ("Dataset-macro ACC", "accuracy_macro"), ("Dataset-macro Balanced ACC", "balanced_accuracy_macro"),
+          ("Dataset-macro F1", "F1_macro"), ("Dataset-macro Macro-F1", "Macro-F1_macro"), ("TPR@FPR=1%", "TPR@FPR=1%"),
+          ("TPR@FPR=5%", "TPR@FPR=5%"), ("S", "S")]                              # (column of the paper, value)
+BESIDE2 = [("ACC", "accuracy"), ("Balanced ACC", "balanced_accuracy"), ("F1", "F1"), ("Macro-F1", "Macro-F1"),
+           ("Dataset-macro AUROC", "AUROC_macro"), ("AUROC", "AUROC")]           # not in the paper's table: see above
 T0 = time.time()
 
 
@@ -118,6 +121,16 @@ def tpr_at(y, s, fpr) -> float:
     return float(np.mean(a > thr))
 
 
+def f1_scores(y, p) -> tuple:
+    """(F1, Macro-F1) in %: the F1 score of the AI class, 2 TP / (2 TP + FP + FN), and the mean of the F1 scores of the AI
+    and of the Human class; the F1 score of a class that no text has and no text is called is 0."""
+    tp, tn = float(np.sum((y == 1) & (p == 1))), float(np.sum((y == 0) & (p == 0)))
+    wrong = float(len(y)) - tp - tn                                                     # FP + FN
+    ai = 2.0 * tp / (2.0 * tp + wrong) if tp + wrong else 0.0
+    human = 2.0 * tn / (2.0 * tn + wrong) if tn + wrong else 0.0
+    return 100.0 * ai, 100.0 * (ai + human) / 2.0
+
+
 def measures(y, score, called, ds, pred) -> dict:
     """{(group, measure): value in %} of one decision rule: the texts that the IRC automaton calls are AI and, for
     AUROC and TPR, stand above every other text in the order of the score; a text without a finite score is left out."""
@@ -132,6 +145,7 @@ def measures(y, score, called, ds, pred) -> dict:
         out[(grp, "accuracy")] = 100.0 * float(np.mean(p[m] == y[m]))
         out[(grp, "FPR")] = 100.0 * float(np.mean(p[hu] == 1)) if hu.any() else float("nan")
         out[(grp, "FNR")] = 100.0 * float(np.mean(p[ai] == 0)) if ai.any() else float("nan")
+        out[(grp, "F1")], out[(grp, "Macro-F1")] = f1_scores(y[m], p[m])
         out[(grp, "AUROC")] = 100.0 * auroc(y[m], g[m])
         out[(grp, "TPR@FPR=5%")] = 100.0 * tpr_at(y[m], g[m], 0.05)
         out[(grp, "TPR@FPR=1%")] = 100.0 * tpr_at(y[m], g[m], 0.01)
@@ -160,6 +174,8 @@ def table_values(v: dict) -> dict:
     out = {"FPR": v[("All", "FPR")], "accuracy": v[("All", "accuracy")], "accuracy_macro": v[("Macro-average", "accuracy")],
            "TPR@FPR=1%": v[("All", "TPR@FPR=1%")], "TPR@FPR=5%": v[("All", "TPR@FPR=5%")],
            "AUROC": v[("All", "AUROC")], "AUROC_macro": v[("Macro-average", "AUROC")],
+           "F1": v[("All", "F1")], "F1_macro": v[("Macro-average", "F1")],
+           "Macro-F1": v[("All", "Macro-F1")], "Macro-F1_macro": v[("Macro-average", "Macro-F1")],
            "balanced_accuracy": 100.0 - (v[("All", "FPR")] + v[("All", "FNR")]) / 2.0}
     per = [100.0 - (v[(d, "FPR")] + v[(d, "FNR")]) / 2.0 for d in DATASETS]
     out["balanced_accuracy_macro"] = sum(per) / 5.0
@@ -424,19 +440,23 @@ def print_tables(res: dict, cells: dict) -> None:
             row = [cells[(1, s, name, d)][1] + ("" if s == "a" else f" ({cells[(1, s, name, d + ' (ACC)')][1]})")
                    for d in DATASETS]
             print(f"{name:<29}{w:>8}{k:>5}" + "".join(f"{x:>15}" for x in row))
-    print("\nTable 2. All the texts of each test set (%): outside the parentheses the dataset-macro value, inside them "
-          "the value on all the texts")
-    print(f"{'':<29}{'':>7}{'Dataset-macro':>16}{'Dataset-macro':>16}{'':>12}{'':>12}{'Dataset-macro':>16}")
-    print(f"{'Method':<29}{'FPR':>7}{'ACC (ACC)':>16}{'Bal. ACC (Bal.)':>16}{'TPR@FPR=1%':>12}{'TPR@FPR=5%':>12}"
-          f"{'AUROC (AUROC)':>16}{'S':>8}")
+    print("\nTable 2. All the texts of each test set (%); dataset-macro: the mean over the five datasets")
+    print(f"{'':<29}{'':>7}" + f"{'Dataset-macro':>15}" * 4)
+    print(f"{'Method':<29}{'FPR':>7}{'ACC':>15}{'Balanced ACC':>15}{'F1':>15}{'Macro-F1':>15}{'TPR@FPR=1%':>12}"
+          f"{'TPR@FPR=5%':>12}{'S':>8}")
     for s in TEST_SETS:
         print(heading(res, s))
         for name in METHODS.values():
-            g = {col: cells.get((2, s, name, col), (None, None))[1] for col, _m in TABLE2}
-            acc = "---" if g["ACC"] is None else f"{g['Dataset-macro ACC']} ({g['ACC']})"
-            print(f"{name:<29}{g['FPR']:>7}{acc:>16}{g['Dataset-macro Balanced ACC'] + ' (' + g['Balanced ACC'] + ')':>16}"
-                  f"{g['TPR@FPR=1%']:>12}{g['TPR@FPR=5%']:>12}{g['Dataset-macro AUROC'] + ' (' + g['AUROC'] + ')':>16}"
-                  f"{g['S']:>8}")
+            g = [cells.get((2, s, name, col), (None, "---"))[1] for col, _m in TABLE2]
+            print(f"{name:<29}" + "".join(f"{x:>{w}}" for x, w in zip(g, (7, 15, 15, 15, 15, 12, 12, 8))))
+    print("\nBeside Table 2, not in the paper's table (%): the values on all the texts of a test set at once, and AUROC")
+    print(f"{'':<29}{'':>9}{'':>14}{'':>9}{'':>10}{'Dataset-macro':>15}")
+    print(f"{'Method':<29}{'ACC':>9}{'Balanced ACC':>14}{'F1':>9}{'Macro-F1':>10}{'AUROC':>15}{'AUROC':>9}")
+    for s in TEST_SETS:
+        print(heading(res, s))
+        for key, name in METHODS.items():
+            v = res["tables"][(key, s)]
+            print(f"{name:<29}" + "".join(f"{v[m]:>{w}.2f}" for (_c, m), w in zip(BESIDE2, (9, 14, 9, 10, 15, 9))))
 
 
 def print_validation(res: dict) -> None:
@@ -486,9 +506,9 @@ def write_results(res: dict, folder: Path) -> None:
             rows1.append([s, name, w, k] + first + [None if s == "a" else v[(d, "accuracy")] for d in DATASETS])
     head1 = ["test_set", "method", "train_window_bytes", "train_K"] + DATASETS + [f"{d}_ACC" for d in DATASETS]
     rows2 = [[s, name] + [None if (s == "a" and m in ("accuracy", "accuracy_macro")) else res["tables"][(key, s)][m]
-                          for _c, m in TABLE2] for s in TEST_SETS for key, name in METHODS.items()]
-    head2 = ["test_set", "method", "FPR", "ACC_macro", "ACC", "balanced_ACC_macro", "balanced_ACC", "TPR_at_FPR_1",
-             "TPR_at_FPR_5", "AUROC_macro", "AUROC", "S"]
+                          for _c, m in TABLE2 + BESIDE2] for s in TEST_SETS for key, name in METHODS.items()]
+    head2 = ["test_set", "method", "FPR", "ACC_macro", "balanced_ACC_macro", "F1_macro", "MacroF1_macro", "TPR_at_FPR_1",
+             "TPR_at_FPR_5", "S", "ACC", "balanced_ACC", "F1", "MacroF1", "AUROC_macro", "AUROC"]
     for name, head, rows in (("table1.csv", head1, rows1), ("table2.csv", head2, rows2)):
         lines = [",".join(head)] + [",".join(str(x) if isinstance(x, str) else num(x) for x in r) for r in rows]
         (folder / name).write_text("\n".join(lines) + "\n", encoding="utf-8")

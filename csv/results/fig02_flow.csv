@@ -38,7 +38,7 @@ pair calls Human,correct,160139.4
 pair calls Human,wrong,17457
 pair calls Human,ACC (%),90.17040885963905
 in all,correct,305565.4
-in all,ACC (%),93.79904594095149
+in all,dataset-macro balanced accuracy (%),93.76643466239292
 in all,errors,20200.599999999977
 in all,errors of the automaton,426
 in all,errors of the pair,19774.600000000006

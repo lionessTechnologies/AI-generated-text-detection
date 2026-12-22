@@ -6,7 +6,7 @@ files of the paper (when their folder is given, a few minutes).
 Synthetic: every file of csv/per_text is made up with its columns (no text anywhere); test set (a) is matched by length
 within each dataset, as in the paper.
   1. every method and test set; the texts per dataset; the numbers of the two tables have the keys of
-     tests/paper_tables.json, which holds the 292 numbers printed in the paper;
+     tests/paper_tables.json, which holds the 268 numbers printed in the paper;
   2. by hand: the fine-tuned classifiers (the threshold of their validation texts), gzip-kNN (the k and threshold that
      validation picks) and Length only (the longer half; 50.00 on a set matched by length);
   3. Fast-DetectGPT: the texts without a score are left out, and each measure is the mean of its 10 refits;
@@ -15,7 +15,7 @@ within each dataset, as in the paper.
      --results writes the values of the tables; --models writes the fitted models;
   6. a test text missing from the test_values files stops the run;
   7. csv/results: its README.md names every CSV file there, and no cell holds more than a short label (no text).
-With the folder of the paper: evaluate.py --check gives all 292 numbers of Tables 1 and 2 as printed; its table1.csv
+With the folder of the paper: evaluate.py --check gives all 268 numbers of Tables 1 and 2 as printed; its table1.csv
 and table2.csv equal csv/results; the validation scores S of the chosen language models equal
 csv/results/validation_S.csv.
 """
@@ -137,8 +137,8 @@ def synthetic_checks() -> None:
                                              for d in DATASETS))
         paper = json.loads((HERE / "paper_tables.json").read_text(encoding="utf-8"))
         keys = [(e["table"], e["test_set"], e["row"], e["column"]) for e in paper["values"]]
-        check("1. tests/paper_tables.json: 292 numbers, each once; the computed tables have exactly its keys",
-              len(keys) == 292 == paper["count"] and len(set(keys)) == len(keys) and set(keys) == set(cells),
+        check("1. tests/paper_tables.json: 268 numbers, each once; the computed tables have exactly its keys",
+              len(keys) == 268 == paper["count"] and len(set(keys)) == len(keys) and set(keys) == set(cells),
               f"{len(keys)} numbers; keys only in the computed tables: {len(set(cells) - set(keys))}, only in the paper: "
               f"{len(set(keys) - set(cells))}")
 
@@ -220,7 +220,7 @@ def synthetic_checks() -> None:
         scan = pd.read_csv(out / "models" / "scan_fdg.csv")
         best = scan[scan["W"] == rules["fdg"]["W"]].sort_values("accuracy", ascending=False, kind="stable").iloc[0]
         check("5. --out and --models: every measure, the fitted rules, ours.json and the scans of W and K",
-              len(meas) == 8 * 2 * 42 and (out / "models" / "ours.json").is_file() and rules["gzip"]["k"] == 3
+              len(meas) == 8 * 2 * 56 and (out / "models" / "ours.json").is_file() and rules["gzip"]["k"] == 3
               and set(rules) == set(E.METHODS) and (out / "models" / "scan_bino.csv").is_file()
               and int(best["K"]) == rules["fdg"]["K"] and set(scan["W"]) == set(E.PAIR_WIDTHS))
         res2 = quiet(E.evaluate, tmp, args(ours_model=str(out / "models" / "ours.json")))

@@ -1,34 +1,34 @@
-panel,compressor_or_language_model,classifier,accuracy
-a,Ettin-150M,CR only,76.4768576217
-a,Ettin-150M,CR + length,81.0449525119
-a,Brotli,CR only,64.7233290153
-a,Brotli,CR + length,67.9685725337
-a,LZ77,CR only,64.217260242
-a,LZ77,CR + length,66.48474672
-a,LZMA2,CR only,62.2708938318
-a,LZMA2,CR + length,64.9560113701
-a,PPMd,CR only,62.378547792
-a,PPMd,CR + length,62.8370977941
-a,zlib,CR only,63.2715200481
-a,zlib,CR + length,61.9254311377
-a,Zopfli,CR only,63.2197958044
-a,Zopfli,CR + length,61.7817697366
-a,Zstandard,CR only,62.3781794294
-a,Zstandard,CR + length,61.4325927199
-a,Huffman,CR only,55.4204244765
-a,Huffman,CR + length,57.08935248
-a,bzip2,CR only,60.1068558413
-a,bzip2,CR + length,56.8735227126
+panel,compressor_or_language_model,classifier,dataset_macro_balanced_accuracy
+a,Ettin-150M,CR only,76.4598151077
+a,Ettin-150M,CR + length,80.4541251301
+a,Brotli,CR only,64.9205092779
+a,Brotli,CR + length,67.725187858
+a,LZ77,CR only,63.4436576436
+a,LZ77,CR + length,67.1695907561
+a,LZMA2,CR only,61.485662094
+a,LZMA2,CR + length,66.2946031039
+a,PPMd,CR only,62.0862106296
+a,PPMd,CR + length,64.8121840508
+a,zlib,CR only,63.038072153
+a,zlib,CR + length,64.0077478232
+a,Zopfli,CR only,62.9488291307
+a,Zopfli,CR + length,63.8271014701
+a,Zstandard,CR only,62.047571914
+a,Zstandard,CR + length,63.4476263014
+a,Huffman,CR only,56.8253732474
+a,Huffman,CR + length,58.4964959466
+a,bzip2,CR only,60.0514084152
+a,bzip2,CR + length,59.3996111723
 a,Length alone,Length alone,50.0
-b,Ettin-1B,CR only,73.2222822517
-b,Ettin-1B,CR + length,82.262083827
-b,Ettin-1B,T* only,88.5624957792
-b,Ettin-1B,T* + length,92.4884426245
-b,Ettin-1B,Calibrated pair,92.8782930079
-b,Ettin-1B,Calibrated pair + IRC,93.7652486754
-b,Ettin-150M,CR only,76.4768576217
-b,Ettin-150M,CR + length,81.0449525119
-b,Ettin-150M,T* only,92.0478196006
-b,Ettin-150M,T* + length,91.6042189793
-b,Ettin-150M,Calibrated pair,92.1536010511
-b,Ettin-150M,Calibrated pair + IRC,93.799045941
+b,Ettin-1B,CR only,73.731187803
+b,Ettin-1B,CR + length,81.7393364788
+b,Ettin-1B,T* only,88.4589335022
+b,Ettin-1B,T* + length,92.1484935119
+b,Ettin-1B,Calibrated pair,92.5123154152
+b,Ettin-1B,Our method,93.6804688678
+b,Ettin-150M,CR only,76.4598151077
+b,Ettin-150M,CR + length,80.4541251301
+b,Ettin-150M,T* only,91.6803729565
+b,Ettin-150M,T* + length,91.2105630832
+b,Ettin-150M,Calibrated pair,91.609917783
+b,Ettin-150M,Our method,93.7664346624

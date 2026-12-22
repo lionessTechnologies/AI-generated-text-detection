@@ -1,49 +1,49 @@
 test_set,language_model,measure,value
-a,Pythia-14M,ACC (= balanced accuracy),87.6287273687248
+a,Pythia-14M,dataset_macro_balanced_accuracy,88.2581227629594
 a,Pythia-14M,TPR@FPR=5%,79.8514270979783
 a,Pythia-14M,TPR@FPR=1%,60.14488927635174
-a,Ettin-17M,ACC (= balanced accuracy),91.09363776453037
+a,Ettin-17M,dataset_macro_balanced_accuracy,91.0995386154517
 a,Ettin-17M,TPR@FPR=5%,87.98880177796333
 a,Ettin-17M,TPR@FPR=1%,76.76921471240092
-a,Ettin-32M,ACC (= balanced accuracy),92.49602475396449
+a,Ettin-32M,dataset_macro_balanced_accuracy,92.35578807753538
 a,Ettin-32M,TPR@FPR=5%,90.61602499953953
 a,Ettin-32M,TPR@FPR=1%,81.71681513724576
-a,Ettin-150M,ACC (= balanced accuracy),93.79904594095147
+a,Ettin-150M,dataset_macro_balanced_accuracy,93.76643466239292
 a,Ettin-150M,TPR@FPR=5%,93.01431088572778
 a,Ettin-150M,TPR@FPR=1%,87.15611819526899
-a,Ettin-1B,ACC (= balanced accuracy),93.7652486754296
+a,Ettin-1B,dataset_macro_balanced_accuracy,93.68046886784578
 a,Ettin-1B,TPR@FPR=5%,92.26991153159017
 a,Ettin-1B,TPR@FPR=1%,86.33859887158266
-a,Qwen2.5-0.5B-Base,ACC (= balanced accuracy),93.47359761301057
+a,Qwen2.5-0.5B-Base,dataset_macro_balanced_accuracy,93.1318991151547
 a,Qwen2.5-0.5B-Base,TPR@FPR=5%,92.01733759815326
 a,Qwen2.5-0.5B-Base,TPR@FPR=1%,83.57858094460441
-a,Qwen3-0.6B-Base,ACC (= balanced accuracy),93.76773512275682
+a,Qwen3-0.6B-Base,dataset_macro_balanced_accuracy,93.45717349099087
 a,Qwen3-0.6B-Base,TPR@FPR=5%,92.49301645966736
 a,Qwen3-0.6B-Base,TPR@FPR=1%,73.23299546300106
-a,Falcon-7B,ACC (= balanced accuracy),91.76303372821572
+a,Falcon-7B,dataset_macro_balanced_accuracy,92.1391785143721
 a,Falcon-7B,TPR@FPR=5%,89.49268154915396
 a,Falcon-7B,TPR@FPR=1%,83.21483828188316
-b,Pythia-14M,balanced accuracy,85.63476337798848
+b,Pythia-14M,dataset_macro_balanced_accuracy,86.86027739708004
 b,Pythia-14M,TPR@FPR=5%,75.63685412354809
 b,Pythia-14M,TPR@FPR=1%,54.77629569453556
-b,Ettin-17M,balanced accuracy,88.03231059374541
+b,Ettin-17M,dataset_macro_balanced_accuracy,90.12468708237267
 b,Ettin-17M,TPR@FPR=5%,81.38134819840705
 b,Ettin-17M,TPR@FPR=1%,69.04158221108173
-b,Ettin-32M,balanced accuracy,89.73867983419859
+b,Ettin-32M,dataset_macro_balanced_accuracy,91.50108081462758
 b,Ettin-32M,TPR@FPR=5%,85.11569023317091
 b,Ettin-32M,TPR@FPR=1%,73.65562965229462
-b,Ettin-150M,balanced accuracy,92.05351992881555
+b,Ettin-150M,dataset_macro_balanced_accuracy,92.91556655733055
 b,Ettin-150M,TPR@FPR=5%,89.76837902731216
 b,Ettin-150M,TPR@FPR=1%,81.82245019848455
-b,Ettin-1B,balanced accuracy,91.66453468755884
+b,Ettin-1B,dataset_macro_balanced_accuracy,92.57481582369813
 b,Ettin-1B,TPR@FPR=5%,88.04585921560191
 b,Ettin-1B,TPR@FPR=1%,81.37178139042062
-b,Qwen2.5-0.5B-Base,balanced accuracy,90.28828098075873
+b,Qwen2.5-0.5B-Base,dataset_macro_balanced_accuracy,91.86912651940172
 b,Qwen2.5-0.5B-Base,TPR@FPR=5%,85.6549455453548
 b,Qwen2.5-0.5B-Base,TPR@FPR=1%,75.07531188996566
-b,Qwen3-0.6B-Base,balanced accuracy,90.97082079881275
+b,Qwen3-0.6B-Base,dataset_macro_balanced_accuracy,92.47873897614166
 b,Qwen3-0.6B-Base,TPR@FPR=5%,86.9712501386252
 b,Qwen3-0.6B-Base,TPR@FPR=1%,69.67463499821625
-b,Falcon-7B,balanced accuracy,91.47685814760372
+b,Falcon-7B,dataset_macro_balanced_accuracy,90.77964646429108
 b,Falcon-7B,TPR@FPR=5%,88.06682682800383
 b,Falcon-7B,TPR@FPR=1%,78.20538687247131
