@@ -12,7 +12,7 @@ of texts. Test set (a): the 325,766 test texts matched by length within each dat
 |---|---|---|
 | `table1.csv` | Table 1 | `test_set`, `method`, `train_window_bytes`, `train_K` (empty: no window), one column per dataset (balanced accuracy; in test set (a) it equals the ACC), `<dataset>_ACC` (test set (b)); row `Texts`: texts per dataset |
 | `table2.csv` | Table 2 | `test_set`, `method`, `FPR`, `ACC_macro`, `ACC` (both empty in test set (a)), `balanced_ACC_macro`, `balanced_ACC`, `TPR_at_FPR_1`, `TPR_at_FPR_5`, `AUROC_macro`, `AUROC`, `S`; `_macro` = mean over the five datasets |
-| `table3.csv` | Table 3, compute | `method`, `devices`, `precision`, `gpu_or_cpu_hours`, `hours_per_device`, `time_to_train_again` (as printed), `run_time_per_text_s`, `partly_extrapolated` (1 = yes) |
+| `table3.csv` | Table 3, compute (device-seconds: GPU-seconds, or CPU-core-seconds summed over the processes) | `method`, `devices`, `precision`, `train_fit_s`, `train_choice_of_settings_s`, `train_total_s`, `test_all_texts_s`, `test_per_text_s`, `retrain_s`, `retrain_per_training_text_s`, `n_training_texts`, `partly_extrapolated` (1 = yes) |
 | `table4.csv` | Table 4 | `compressor_or_language_model`, `kind`, `CR_only`, `CR_plus_length`, `our_method` (ACC on test set (a)), `test_texts_CR`, `test_texts_our_method` |
 | `fig01_macro_measures.csv` | Fig. 1 | `method`, `macro_balanced_accuracy`, `macro_TPR_at_FPR_5`, `macro_TPR_at_FPR_1` (test set (a)) |
 | `fig02_flow.csv` | Fig. 2 | `box`, `quantity`, `value` (the pair's counts are means over its 10 refits) |
