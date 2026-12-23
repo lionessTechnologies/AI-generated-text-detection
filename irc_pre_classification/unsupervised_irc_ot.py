@@ -1,20 +1,21 @@
-"""IRC-OT: the second stage of the IRC pre-classification (Incremental Residual Compression, the
-optimal softmax temperature).
+"""IRC-OT: the optimal-temperature stage of the IRC pre-classification (Incremental Residual Compression).
 
-It follows IRC-RP. A text may be coded with a constant softmax temperature T (its logits, with the
-text's own repetition penalty a*, divided by T before the softmax) instead of T = 1. T* is the temperature that
+In the cascade and on the branch IRC-RP first, it follows IRC-RP. On the branch IRC-OT first, it is the first node
+(combined_irc.py). A text may be coded with a constant softmax temperature T (its logits, with the text's own
+repetition penalty a*, divided by T before the softmax) instead of T = 1. T* is the temperature that
 minimizes the code length of the text's N + 1 symbols (its tokens and the end-of-file symbol): the vertex of the
-parabola through the best temperature of the grid 0.50 .. 2.00 (step 0.05) and its two neighbours; the gain is the
+parabola through the best temperature of the grid 0.50 .. 2.00 (step 0.05) and its two neighbours. The gain is the
 shortening at T* in percent of the code length at T = 1.
 
     s = max(gain, 0) / 100 x (H(a*) + EOF)           the saving of the text in bits
     q = round((T* - 1) / 0.05), from -10 to 20       the place of T* counted from T = 1 (negative: below 1)
 
 The value of a text is 1 .. 10 for q = -1 .. -10 and 11 .. 30 for q = 1 .. 20 (V = 30 values). The automaton is the
-one of IRC-RP (the same costs and the same rounds), fitted WITHOUT LABELS on the pool texts that IRC-RP does not call
-AI. A candidate (T*, its gain and the code length finite; q != 0; s > 1e-9; not called by IRC-RP) is kept when
-s > cost(value). IRC-OT CALLS AI a kept text whose T* is BELOW 1 (a text more predictable than the model expects); a
-kept text above 1 is coded with its temperature and is not called.
+one of IRC-RP (the same costs and the same rounds), fitted WITHOUT LABELS on the pool texts that reach this stage, that
+is, without the texts that IRC-RP calls AI when it comes first. A candidate reaches this stage with T*, its gain and the
+code length finite, q != 0 and s > 1e-9. It is kept when s > cost(value). IRC-OT CALLS AI a kept text whose T* is
+BELOW 1 (a text more predictable than the model expects). A kept text with T* above 1 is coded with its temperature
+and is not called.
 
 It is UNSUPERVISED: the automaton is fitted on unlabeled texts.
 
@@ -37,7 +38,7 @@ EPS = 1e-9                     # a candidate saves more than this
 
 # ---- the measures of a text -------------------------------------------------------------------------------------------
 def parabola_min(grid, cost) -> tuple:
-    """(T, code length) at the vertex of the parabola through the grid minimum and its two neighbours; the grid
+    """(T, code length) at the vertex of the parabola through the grid minimum and its two neighbours, or at the grid
     minimum itself on the edge of the grid (as in ours_features.py)."""
     k = min(range(len(cost)), key=lambda i: cost[i])
     if k == 0 or k == len(cost) - 1:
@@ -52,10 +53,11 @@ def parabola_min(grid, cost) -> tuple:
 
 def measure(coder, text_or_tokens, profile=None, base: dict | None = None) -> dict:
     """What IRC-OT needs of a text, from a coder object with the methods tokenize, entropy_profile and
-    temperature_bits (an arithmetic coder of a language model; not part of this repository, whose
-    train_and_test/methods/ours_features.py computes the same values in one pass): temperature_star = T* and temperature_gain_pct = its gain, both at the text's own penalty a*, with entropy_bits
-    = H(a*) and eof_bits. ``base``: the measures of unsupervised_irc_rp.measure of the same text, when they exist
-    (else they are computed here: one forward pass serves both stages)."""
+    temperature_bits (an arithmetic coder of a language model, not part of this repository, whose
+    train_and_test/methods/ours_features.py computes the same values in one pass): temperature_star = T* and
+    temperature_gain_pct = its gain, both at the text's own penalty a*, with entropy_bits = H(a*) and eof_bits.
+    ``base``: the measures of unsupervised_irc_rp.measure of the same text, when they exist (else they are computed
+    here: one forward pass serves both stages)."""
     tokens = coder.tokenize(text_or_tokens) if isinstance(text_or_tokens, str) else [int(t) for t in text_or_tokens]
     prof = profile if profile is not None else coder.entropy_profile(tokens)
     out = dict(base) if base else {}
@@ -73,8 +75,7 @@ def measure(coder, text_or_tokens, profile=None, base: dict | None = None) -> di
 
 
 def values(measures) -> dict:
-    """The saving s, the place q of T* from T = 1, the place of its value in the costs, ok and the candidates (as
-    s3_irc_values and Cascade)."""
+    """The saving s, the place q of T* from T = 1, the place of its value in the costs, ok and the candidates."""
     def col(name):
         return np.asarray([float(m.get(name, np.nan)) if m.get(name) is not None else np.nan for m in measures])
 
@@ -91,7 +92,7 @@ def values(measures) -> dict:
 
 # ---- the automaton ------------------------------------------------------------------------------------------------
 def automaton_costs(s, v, cand, n_values: int, start: float = START, rounds_max: int = ROUNDS):
-    """(cost [V + 1] in bits, cost(v) = c(v) - c_0, infinite at the place 0; the rounds made; the counts) from a pool:
+    """(cost [V + 1] in bits (cost(v) = c(v) - c_0, infinite at the place 0), the rounds made, the counts) from a pool:
     ``s`` the savings of its texts, ``v`` the places of their values, ``cand`` its candidates. No label is read."""
     s, v, cand = np.asarray(s, dtype=float), np.asarray(v, dtype=np.int64), np.asarray(cand, dtype=bool)
     n_pool, kept, rounds = len(s), cand & (s > start), 0
@@ -109,7 +110,7 @@ def automaton_costs(s, v, cand, n_values: int, start: float = START, rounds_max:
 
 
 class UnsupervisedIRCOT:
-    """IRC-OT fitted on a pool of texts without labels; ``predict`` gives the texts it calls AI."""
+    """IRC-OT fitted on a pool of texts without labels. The method ``predict`` gives the texts that IRC-OT calls AI."""
 
     def __init__(self):
         self.cost = None
@@ -119,7 +120,7 @@ class UnsupervisedIRCOT:
         return np.zeros(n, dtype=bool) if called_before is None else np.asarray(called_before, dtype=bool)
 
     def fit(self, pool_measures, called_before=None):
-        """``called_before``: the pool texts that IRC-RP calls AI; they are left out of the pool."""
+        """``called_before``: the pool texts that IRC-RP calls AI, which are left out of the pool."""
         x = values(pool_measures)
         pool = x["ok"] & ~self._before(called_before, len(x["s"]))
         self.cost, self.rounds, self.counts = automaton_costs(x["s"][pool], x["place"][pool], x["cand"][pool], VALUES)
@@ -155,4 +156,4 @@ if __name__ == "__main__":   # a self-test on synthetic values: the rounds end a
     x = values(ms)
     assert np.array_equal(ot.predict(ms), x["cand"] & (x["s"] > ot.cost[x["place"]]) & (x["q"] < 0))
     assert parabola_min([0.95, 1.0, 1.05], [10.0, 9.0, 10.0]) == (1.0, 9.0)
-    print(f"self-test passed: {int(ot.predict(ms).sum())} of {len(ms)} called; {ot.summary()}")
+    print(f"self-test passed: {int(ot.predict(ms).sum())} of {len(ms)} called. {ot.summary()}")

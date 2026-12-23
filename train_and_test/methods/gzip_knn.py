@@ -1,13 +1,13 @@
 """gzip-kNN: the nearest reference texts of a text under the normalized compression distance of gzip.
 
-The parameter-free classifier of Jiang et al., "Less is More: Parameter-Free Text Classification with Gzip" (ACL
-Findings 2023). For a query text x1 and a reference text x2, as bytes of UTF-8:
+The parameter-free classifier of Jiang et al., "'Low-Resource' Text Classification: A Parameter-Free Classification
+Method with Compressors" (Findings of ACL 2023). For a query text x1 and a reference text x2, as bytes of UTF-8:
 
     NCD(x1, x2) = (C(x1 x2) - min(C(x1), C(x2))) / max(C(x1), C(x2)),      x1 x2 = x1 + b" " + x2,
 
 with C(x) = len(gzip.compress(x)) at level 9. The reference texts are the MAGE texts of the training data with their
-labels; the score of a query is the share of AI texts among its k nearest reference texts (a tie at the k-th place
-counts each tied text by its share); the nearest AI text against the nearest Human text breaks a tie of the vote.
+labels. The score of a query is the share of AI texts among its k nearest reference texts (a tie at the k-th place
+counts each tied text by its share). The nearest AI text against the nearest Human text breaks a tie of the vote.
 
 How C(x1 x2) is computed for every reference text: the compressor is fed x1 and the space once, its state is copied
 for each x2 and only x2 is compressed (raw deflate, level 9, memLevel 8: the settings of Python's gzip module). The
@@ -22,14 +22,14 @@ that is itself a reference text (the same SHA-256) is scored without itself.
                                   [--k 64] [--workers 8] [--shard 64] [--limit N]
     python gzip_knn.py score --neighbours gzknn_test --k 1 --out gzip_knn_test.csv
 
-"neighbours" writes <out>/reference.npz and one file per shard of queries; a run that is started again computes only
-the shards that are missing. "score" writes one row per query: with one k, text_sha256, share_ai, margin and decision
-(above 0: AI); with a range of k, text_sha256 and the decision value with each k (k1 .. k64). k and the threshold on the
-decision value are chosen on validation queries (training texts scored without themselves), never on test texts.
-In the paper the reference texts are the 293,274 balanced MAGE texts (all of them, the 14,654 validation texts of the
-fine-tuned detectors included). k and the threshold were chosen in an earlier round of runs, on 10,000 validation
-queries against the 291,630 MAGE texts of that round, and are kept (RULE): k = 1, and a text is AI when its decision
-value is above 0.5067112673747144.
+"neighbours" writes <out>/reference.npz and one file per shard of queries. A run that is started again computes only
+the shards that are missing. "score" writes one row per query. With one k the row holds text_sha256, share_ai, margin
+and decision (above 0: AI), and with a range of k it holds text_sha256 and the decision value with each k (k1 .. k64).
+k and the threshold on the decision value are chosen on validation queries (training texts scored without themselves),
+never on test texts. In the paper the reference texts are the 293,274 balanced MAGE texts (all of them, the 14,654
+validation texts of the fine-tuned detectors included). k and the threshold were chosen in an earlier round of runs,
+on 10,000 validation queries against the 291,630 MAGE texts of that round, and are kept (RULE): k = 1, and a text is
+AI when its decision value is above 0.5067112673747144.
 
 Cost: every query is compressed against every reference text, so the work grows with their product (293,274
 reference texts and 1,062,979 test texts are 312 billion pairs: a job for a cluster).
@@ -65,10 +65,10 @@ def pair_lengths(q: bytes, refs: list) -> list:
 
 
 def nearest(c12, cq: int, cref, members, k: int, self_ref: int = -1):
-    """The k nearest reference texts of each class. ``c12``: C(q r) of every reference text; ``members[c]``: the rows
-    of the reference texts of class c (0 Human, 1 AI), ascending; ``self_ref``: the query itself in the reference
-    set (left out), or -1. Returns (rows [2, k] uint32, NONE where there are fewer; their C(q r) [2, k] int32, -1
-    there). Order: the distance, then the row."""
+    """The k nearest reference texts of each class. The argument ``c12`` holds C(q r) of every reference text, and
+    ``members[c]`` holds the rows of the reference texts of class c (0 Human, 1 AI), ascending. The index ``self_ref``
+    is the row of the query itself in the reference set (left out), or -1. Returns the rows ([2, k] uint32, NONE where
+    there are fewer) and their C(q r) ([2, k] int32, -1 there). Order: the distance, then the row."""
     c12 = np.asarray(c12, dtype=np.int64)
     d = (c12 - np.minimum(cq, cref)) / np.maximum(cq, cref)
     if self_ref >= 0:
@@ -98,8 +98,8 @@ def distances(idx, c12, cq, cref) -> np.ndarray:
 
 
 def vote(d: np.ndarray, k: int) -> tuple:
-    """(the share of AI among the k nearest reference texts of both classes, a tie at the k-th place counting each
-    tied text by its share; the margin d_Human(1) - d_AI(1): positive when the nearest AI text is nearer)."""
+    """Returns the share of AI among the k nearest reference texts of both classes (a tie at the k-th place counts
+    each tied text by its share) and the margin d_Human(1) - d_AI(1), positive when the nearest AI text is nearer."""
     kk = d.shape[2]
     if k > kk:
         raise ValueError(f"k is at most {kk}")
@@ -113,7 +113,7 @@ def vote(d: np.ndarray, k: int) -> tuple:
 
 
 def decision(share_ai: np.ndarray, margin: np.ndarray, k: int) -> np.ndarray:
-    """One number per query, above 0: AI. The vote decides (share above one half); the margin, squeezed into less
+    """One number per query, above 0: AI. The vote decides (share above one half), and the margin, squeezed into less
     than half a vote, orders the texts of an equal vote and breaks the tie at one half."""
     m = np.nan_to_num(np.asarray(margin, dtype=float), nan=0.0, posinf=1.0, neginf=-1.0)
     return (np.asarray(share_ai, dtype=float) - 0.5) + (0.5 / k) * m / (1.0 + np.abs(m))
@@ -165,7 +165,7 @@ def _shard(sid: int) -> int:
 
 def neighbours(reference: str, queries: str, out: str, k: int = 64, workers: int = 1, shard: int = 64,
                limit: int = 0) -> int:
-    """Compute the shards that are missing in ``out``; returns the number of queries computed now."""
+    """Computes the shards that are missing in ``out`` and returns the number of queries computed now."""
     import multiprocessing as mp
 
     Path(out).mkdir(parents=True, exist_ok=True)
@@ -231,7 +231,7 @@ def main() -> int:
     args = ap.parse_args()
     if args.command == "neighbours":
         n = neighbours(args.reference, args.queries, args.out, args.k, args.workers, args.shard, args.limit)
-        print(f"{n:,} queries computed; run folder {args.out}")
+        print(f"{n:,} queries computed, run folder {args.out}")
     else:
         k = tuple(int(x) for x in args.k.split("-")) if "-" in args.k else int(args.k)
         table = scores(args.neighbours, k)

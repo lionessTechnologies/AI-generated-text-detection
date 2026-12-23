@@ -3,10 +3,10 @@ paper): Falcon-7B (tiiuae/falcon-7b, in float16) for Fast-DetectGPT and Ettin-15
 float32) for Binoculars, the models that their validation on MAGE picks (select_llm.py). One run of this file gives
 both scores of every text with one model.
 
-Fast-DetectGPT, the analytic criterion of Bao et al. (ICLR 2024). The token ids x_0 .. x_{n-1} of the whole text, cut
-only at the 2,048 tokens of the context, without special tokens (a model whose tokenizer puts start tokens before a
-text by default, as the Ettin decoders put [CLS], reads the text behind them, and x_0 is then a label too); the
-logits of the model at the positions 0 .. n-2 and the labels x_1 .. x_{n-1}; every sum in float64:
+Fast-DetectGPT, the analytic criterion of Bao et al. (ICLR 2024). The token ids x_0 .. x_{n-1} are those of the whole
+text, cut only at the 2,048 tokens of the context, without special tokens (a model whose tokenizer puts start tokens
+before a text by default, as the Ettin decoders put [CLS], reads the text behind them, and x_0 is then a label too).
+The logits of the model at the positions 0 .. n-2 predict the labels x_1 .. x_{n-1}, and every sum is in float64:
 
     lprobs = log_softmax(logits)           p = softmax(logits)
     ll     = sum_t lprobs_t[x_{t+1}]
@@ -18,8 +18,8 @@ A text has no z when its tokens do not give the text back byte for byte, when th
 or when it has fewer than two tokens.
 
 Binoculars, Hans et al. (ICML 2024), as its released code computes the score (github.com/ahans30/Binoculars, written
-here again from its description): the tokens of the tokenizer with its defaults, cut to the first 512; one text per
-forward pass, so nothing is padded:
+here again from its description): the tokens of the tokenizer with its defaults, cut to the first 512, and one text
+per forward pass, so nothing is padded:
 
     ppl    = the mean over the L - 1 positions of the cross-entropy of the logits at t against the token at t + 1
     x_ppl  = the mean over the L positions of the cross-entropy of the logits against the softmax of the logits (with
@@ -28,15 +28,15 @@ forward pass, so nothing is padded:
 
 The threshold released with Binoculars is not used.
 
-The decision rule of both methods (NumPy only; evaluate.py applies it): a logistic regression (C = 1, the intercept
+The decision rule of both methods (NumPy only, applied by evaluate.py): a logistic regression (C = 1, the intercept
 not penalized) on the standardized score with the sign of SIGN (so that it grows with AI), fitted on K Human and K AI
-texts of every W-byte window of the training set; 10 refits (seeds 42 + 7919 (r + 1)); AI when the decision value is
-above 0. scan() and choose() pick W and K by validation on the training texts not drawn: every window from 2,000 down
-to 50 bytes in steps of 25 (W = 0 is computed, never chosen), 12 values of K from 10 to half the smaller class of the
-smallest window, 10 draws per cell (seeds 42 + 1000 r + g); the best K of a window (the smaller of equal accuracies),
-then the best window rounded to two decimals (the narrower of equal ones). A training text without a finite score is
-left out first. In the paper (PAPER): Fast-DetectGPT (Falcon-7B) W = 1,825 bytes, K = 25, validation 67.75%;
-Binoculars (Ettin-150M) W = 1,750 bytes, K = 26, validation 66.22%.
+texts of every W-byte window of the training set. There are 10 refits (seeds 42 + 7919 (r + 1)), and a text is AI when
+the decision value is above 0. scan() and choose() pick W and K by validation on the training texts not drawn: every
+window from 2,000 down to 50 bytes in steps of 25 (W = 0 is computed, never chosen), 12 values of K from 10 to half
+the smaller class of the smallest window, 10 draws per cell (seeds 42 + 1000 r + g). The choice is the best K of a
+window (the smaller of equal accuracies), then the best window rounded to two decimals (the narrower of equal ones). A
+training text without a finite score is left out first. In the paper (PAPER), Fast-DetectGPT (Falcon-7B) has W = 1,825
+bytes, K = 25 and validation 67.75%, and Binoculars (Ettin-150M) has W = 1,750 bytes, K = 26 and validation 66.22%.
 
     python zero_shot_pair.py --model tiiuae/falcon-7b --dtype fp16 --texts ../data/test.csv --out falcon-7b_test.csv
     python zero_shot_pair.py --model jhu-clsp/ettin-decoder-150m --texts ../data/test.csv --out ettin-150m_test.csv
@@ -135,7 +135,7 @@ class ModelPair:
 
     def start_ids(self) -> list:
         """The ids that the tokenizer puts before a text by default: none for Falcon, [CLS] for the Ettin decoders
-        (found from the default form of a short string; none when that form does not hold the plain one)."""
+        (found from the default form of a short string, and none when that form does not hold the plain one)."""
         if self._start is None:
             tok = self.tokenizer
             plain = list(tok("a b", add_special_tokens=False)["input_ids"])
@@ -255,9 +255,10 @@ def _scan_window(width: int) -> list:
 
 
 def scan(score, is_ai, n_bytes, widths=WIDTHS, *, workers: int = 0):
-    """(every cell (W, K) of the scan as a DataFrame: W, K, accuracy (the mean of the 10 draws), accuracy_sd (its
-    standard deviation over the draws, ddof 1), n_val; the chosen cell). ``score``: the score of every training text in
-    the order of the fit, with the sign of SIGN; ``workers`` > 0 runs the windows in that many processes."""
+    """(a DataFrame with every cell (W, K) of the scan, the chosen cell). The columns are W, K, accuracy (the mean of
+    the 10 draws), accuracy_sd (its standard deviation over the draws, ddof 1) and n_val. ``score``: the score of
+    every training text in the order of the fit, with the sign of SIGN. With ``workers`` > 0 the windows run in that
+    many processes."""
     import pandas as pd
 
     s, y, size = _finite(score, is_ai, n_bytes)
@@ -274,7 +275,7 @@ def scan(score, is_ai, n_bytes, widths=WIDTHS, *, workers: int = 0):
 
 def choose(frame) -> dict:
     """The chosen window and K: the best K of every window (the first of equal accuracies, the smaller K), the score
-    of a window rounded to two decimals, of equal scores the narrower window; windows only (W > 0)."""
+    of a window rounded to two decimals, and of equal scores the narrower window. Only windows are chosen (W > 0)."""
     g = frame[frame["W"] > 0]
     best = g.loc[g.groupby("W")["accuracy"].idxmax()]
     shown = best["accuracy"].round(2)
@@ -298,8 +299,8 @@ def fit(score, is_ai, n_bytes, window: int, k: int) -> list:
 
 
 def decisions(refits: list, score) -> np.ndarray:
-    """The decision values [texts, refits] of the rule on scores with the sign of SIGN; above 0: AI. A text without a
-    finite score gets the value of the score 0 (evaluate.py leaves it out of every measure)."""
+    """The decision values [texts, refits] of the rule on scores with the sign of SIGN. A value above 0 means AI. A
+    text without a finite score gets the value of the score 0 (evaluate.py leaves it out of every measure)."""
     x = np.asarray(score, dtype=float)
     x = np.where(np.isfinite(x), x, 0.0)
     return np.column_stack([r["intercept"] + ((x - r["center"]) / r["scale"]) * r["weight"] for r in refits])
@@ -346,7 +347,7 @@ def main(argv=None) -> int:
             fh.flush()
             if args.limit and n >= args.limit:
                 break
-    print(f"{n:,} texts scored; {len(done) - n:,} were there already")
+    print(f"{n:,} texts scored, {len(done) - n:,} were there already")
     return 0
 
 

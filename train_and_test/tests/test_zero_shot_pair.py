@@ -3,18 +3,18 @@ in both roles as in the paper, and made-up sentences.
 
     python train_and_test/tests/test_zero_shot_pair.py [TOKENIZER] [--model MODEL]
 
-Always: a tiny Falcon with a byte-level tokenizer built here (no start token; the end-of-text token pads). With
+Always: a tiny Falcon with a byte-level tokenizer built here (no start token, and the end-of-text token pads). With
 TOKENIZER (a folder or a cached Hub name, for example jhu-clsp/ettin-decoder-150m): a tiny Ettin-like decoder with that
 tokenizer ([CLS] before a text, [SEP] after it by default). With --model, a real model (for example Ettin-150M, the
 model of Binoculars in the paper) is checked as well.
-  1. Fast-DetectGPT: ll, mean, var and z equal a plain computation from the logits (float64);
+  1. Fast-DetectGPT: ll, mean, var and z equal a plain computation from the logits (float64).
   2. Binoculars: ppl, x_ppl and the score equal a plain computation of the released definitions on the tokens of the
-     tokenizer's defaults, cut to the first binoculars_tokens;
+     tokenizer's defaults, cut to the first binoculars_tokens.
   3. Fast-DetectGPT gives no score to a text of one token, reads the string of the end-of-sequence token inside a text
-     as plain text, and cuts a long text at max_tokens;
-  4. the rule (no model): scan, choose, fit, decisions and threshold against their definitions; a training text without
-     a finite score is left out first; scan in worker processes = scan in this process;
-  5. the command line: one row per text, the values of the class; a second run adds only the missing rows.
+     as plain text, and cuts a long text at max_tokens.
+  4. The rule (no model): scan, choose, fit, decisions and threshold against their definitions. A training text without
+     a finite score is left out first, and scan in worker processes = scan in this process.
+  5. The command line: one row per text with the values of the class, and a second run adds only the missing rows.
 """
 import argparse
 import math
@@ -115,7 +115,7 @@ def check_model(label: str, folder: str):
         worst_b = max([worst_b] + [abs(s[k] - b[k]) / abs(b[k]) for k in ("ppl", "x_ppl", "binoculars")])
         assert s["n_labels"] == f["n_labels"] and s["n_tokens"] == b["n_tokens"]
     check(f"{label}: 1. Fast-DetectGPT equals a plain computation from the logits (float64)", worst_f < 1e-9,
-          f"largest relative difference {worst_f:.1e}; start ids {pair.start_ids()}")
+          f"largest relative difference {worst_f:.1e}, start ids {pair.start_ids()}")
     check(f"{label}: 2. Binoculars equals the released definitions on the default tokens (ppl over L - 1 positions, "
           f"x_ppl over L)", worst_b < 5e-4, f"largest relative difference {worst_b:.1e} (the released computation sums "
           "over the vocabulary in float32, the plain one in float64)")
@@ -124,8 +124,8 @@ def check_model(label: str, folder: str):
     inside = "Some words." + eos + " More words."
     ids = pair.token_ids(inside)
     s_long = pair.score(LONG)
-    check(f"{label}: 3. no Fast-DetectGPT score for one token; the end-of-sequence string inside a text is plain text; "
-          f"a long text cut at max_tokens (48) and at binoculars_tokens (64)",
+    check(f"{label}: 3. no Fast-DetectGPT score for one token, the end-of-sequence string inside a text is plain text, "
+          f"and a long text is cut at max_tokens (48) and at binoculars_tokens (64)",
           math.isnan(one["fast_detectgpt"]) and one["n_labels"] == 0
           and ids is not None and pair.tokenizer.eos_token_id not in ids and math.isfinite(pair.score(inside)["fast_detectgpt"])
           and s_long["n_labels"] == 47 and s_long["n_tokens"] == 64,
@@ -146,7 +146,8 @@ def check_rule():
     best = g.loc[g.groupby("W")["accuracy"].idxmax()]
     want = best[best["accuracy"].round(2) == best["accuracy"].round(2).max()].sort_values("W").iloc[0]
     check("4. scan: W = 0 computed and never chosen, K from 10, the best K of a window, the best window rounded to two "
-          "decimals; workers = in this process", 0 in set(frame["W"]) and frame.groupby("W")["K"].min().eq(10).all()
+          "decimals, the same with workers as in this process",
+          0 in set(frame["W"]) and frame.groupby("W")["K"].min().eq(10).all()
           and (chosen["W"], chosen["K"]) == (want["W"], want["K"]) and frame.equals(frame2) and chosen == chosen2,
           f"chosen W {chosen['W']}, K {chosen['K']}, {chosen['accuracy']:.2f}%")
     W, K = chosen["W"], chosen["K"]
@@ -159,15 +160,16 @@ def check_rule():
     r3 = refits[3]
     d = Z.decisions(refits, s)
     thr = Z.threshold(r3, 1.0)
-    check("4. fit: 10 refits of K Human and K AI texts of every window (seed 42 + 7919 (r + 1)); the rule by hand; "
-          "decisions above 0 exactly above the threshold",
+    check("4. fit: 10 refits of K Human and K AI texts of every window (seed 42 + 7919 (r + 1)), the rule by hand, "
+          "and decisions above 0 exactly above the threshold",
           len(refits) == 10 and all(r["n_fit"] == 2 * K * len(base) for r in refits)
           and abs(r3["center"] - c) < 1e-12 and abs(r3["intercept"] - w[0]) < 1e-12 and abs(r3["weight"] - w[1]) < 1e-12
           and np.array_equal(d[:, 3] > 0, s > thr) and r3["weight"] > 0,
           f"threshold of refit 3: {thr:.4f}")
     s_nan = np.insert(s, 17, np.nan)
     with_nan = Z.fit(s_nan, np.insert(y, 17, 1), np.insert(size, 17, 900), W, K)
-    check("4. a training text without a finite score is left out first; a test text without one gets the value of 0",
+    check("4. a training text without a finite score is left out first, and a test text without one gets the "
+          "value of 0",
           with_nan == refits and np.array_equal(Z.decisions(refits, np.array([np.nan]))[0], Z.decisions(refits, np.array([0.0]))[0])
           and Z.threshold(r3, -1.0) == -thr)
 
@@ -184,7 +186,8 @@ def check_cli(folder: str, pair):
         same = all(abs(float(r["fast_detectgpt"]) - pair.score(txt)["fast_detectgpt"]) < 1e-12 and
                    float(r["binoculars"]) == pair.score(txt)["binoculars"]
                    for (_, r), txt in zip(t.iterrows(), SENTENCES))
-        check("5. command line: one row per text, the values of the class; a second run adds only the missing rows",
+        check("5. command line: one row per text with the values of the class, and a second run adds only the "
+              "missing rows",
               c1 == 0 and c2 == 0 and len(first) == 2 and len(t) == len(SENTENCES) and t["text_sha256"].is_unique
               and list(t.columns) == Z.COLUMNS and same, f"{len(first)} rows after --limit 2, {len(t)} after the second run")
 

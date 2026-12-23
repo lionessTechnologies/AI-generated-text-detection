@@ -2,7 +2,7 @@
 
 The stored per-text values and scores of every method of Tables 1 and 2, written by the runs behind the paper: one row
 per text, keyed by `text_sha256`, the SHA-256 digest of the text (`canonical` and `digest` in
-`train_and_test/prepare_data.py`). Numbers, labels (1 = AI, 0 = Human) and dataset names only; no text. Read a file
+`train_and_test/prepare_data.py`). Numbers, labels (1 = AI, 0 = Human) and dataset names only, no text. Read a file
 with `pandas.read_csv(path, dtype={"text_sha256": str})`: an empty field is a missing value, and every number reads
 back as the float64 of the paper's runs.
 
@@ -12,7 +12,7 @@ back as the float64 of the paper's runs.
 | `train_values.csv.gz` | 244,062 texts of the training set, in the order of the fit | `text_sha256, role, dataset, label, n_bytes, fit_order`, the values of our method, `fast_detectgpt, binoculars` |
 | `validation_scores.csv.gz` | 14,654 validation texts of the fine-tuned classifiers | `text_sha256, role, dataset, label, n_bytes, gpttrace_1b, lora_falcon_7b, deberta_v3_large` |
 | `gzip_knn_validation.csv.gz` | 10,000 validation queries of gzip-kNN | `text_sha256, role, dataset, label, n_bytes, gzip_knn_k1 .. gzip_knn_k64` |
-| `test_texts.csv.gz` | 1,062,979 texts of test set (b); `in_a` = 1 for the 325,766 texts of test set (a) | `text_sha256, dataset, label, n_bytes, in_a` |
+| `test_texts.csv.gz` | 1,062,979 texts of test set (b), with `in_a` = 1 for the 325,766 texts of test set (a) | `text_sha256, dataset, label, n_bytes, in_a` |
 | `test_values_<dataset>.csv.gz` | the test texts of one dataset (RAID in two files) | `text_sha256, role, dataset, label, n_bytes, in_a`, the values of our method, `fast_detectgpt, binoculars, gpttrace_1b, lora_falcon_7b, deberta_v3_large, gzip_knn_k1` |
 
 The value columns, each with the language model of its method:
@@ -28,20 +28,20 @@ The value columns, each with the language model of its method:
 
 Notes:
 
-- `mage_texts.csv.gz`: `role` is the split of the fine-tuned classifiers (278,620 `train`, 14,654 `validation`);
-  `in_training_set` = 1 for the 244,062 texts of the training set (matched by length), and `fit_order` gives their
-  order in the fit (-1 for the other texts). The draws of our method, Fast-DetectGPT and Binoculars are by position, so
-  this order is part of their models.
+- `mage_texts.csv.gz`: `role` is the split of the fine-tuned classifiers (278,620 `train`, 14,654 `validation`). The
+  column `in_training_set` is 1 for the 244,062 texts of the training set (matched by length), and `fit_order` gives
+  their order in the fit (-1 for the other texts). The draws of our method, Fast-DetectGPT and Binoculars are by
+  position, so this order is part of their models.
 - In the other files, `role` names the texts of the file: `train` in every row of `train_values.csv.gz` (the whole
   training set, not the split of the fine-tuned classifiers), `validation` or `test` in the others.
-- `fast_detectgpt` is empty for 48 test texts without a Falcon-7B score; Fast-DetectGPT is measured on the other
+- `fast_detectgpt` is empty for 48 test texts without a Falcon-7B score, so Fast-DetectGPT is measured on the other
   325,736 texts of test set (a) and 1,062,931 texts of test set (b).
 - gzip-kNN takes the neighbours of a test text among the 293,274 MAGE texts and keeps the k = 1 and the threshold that
-  its 10,000 validation queries chose against the 291,630 references of an earlier round of runs; the test files hold
-  k = 1 only. 4,406 of these queries, all AI, are not among the 293,274 texts of `mage_texts.csv.gz` (4,231 of them
-  are continuation texts that the step on hybrid texts cut or dropped).
-- The test files are sorted by `text_sha256`; those of RAID are split by its first hex digit: 0 to 7 in `_1`, 8 to f
-  in `_2`.
+  its 10,000 validation queries chose against the 291,630 references of an earlier round of runs. The test files hold
+  k = 1 only. 4,406 of the validation queries, all AI, are not among the 293,274 texts of `mage_texts.csv.gz` (4,231
+  of them are continuation texts that the step on hybrid texts cut or dropped).
+- The test files are sorted by `text_sha256`, and those of RAID are split by its first hex digit: 0 to 7 in `_1`,
+  8 to f in `_2`.
 - A digest does not hold its text, but the digest of a very short text can be found by trying every short string: 103
   texts have at most 4 bytes.
 

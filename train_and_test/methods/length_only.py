@@ -4,16 +4,16 @@ The rule of the paper reads no label: it calls AI the longer half of the texts o
 taken in steps of 50 bytes, step = 50 floor(n_bytes / 50), and the cut is the step that splits the texts of the set
 most nearly in half: of the distinct steps c, the one whose share of texts with a step of at least c is nearest to one
 half (the smaller of equal ones). A text is AI when its step is at least the cut, and the step itself is its score for
-AUROC and TPR. In the paper the cut is 1,200 bytes in test set (a) (balanced accuracy 50.00%) and 1,150 bytes in test
-set (b) (51.21%).
+AUROC and TPR. In the paper the cut is 1,200 bytes in test set (a) (Dataset-macro Balanced ACC 50.00%) and 1,150 bytes
+in test set (b) (45.59%, and 51.21% over all its texts at once, the value that this file prints).
 
 Why it is in the tables: in a set that holds as many Human as AI texts at every length, as test set (a) and the
 training set do, no rule on the length alone can do better than chance, and this rule gives exactly 50% accuracy.
 
     python length_only.py --texts TEST_TEXTS.csv [--subset in_a]
 
-The table needs the column n_bytes, and label (1 = AI, 0 = Human) for the accuracy that is printed; --subset names a
-0/1 column that selects the texts (in_a: test set (a)), all the rows otherwise.
+The table needs the column n_bytes, and label (1 = AI, 0 = Human) for the accuracy that is printed. The option
+--subset names a 0/1 column that selects the texts (in_a: test set (a)), all the rows otherwise.
 """
 from __future__ import annotations
 
@@ -59,9 +59,9 @@ def main() -> int:
     score, pred = median_cut(table["n_bytes"])
     y = table["label"].to_numpy()
     fpr, fnr = 100 * np.mean(pred[y == 0] == 1), 100 * np.mean(pred[y == 1] == 0)
-    print(f"{len(table):,} texts: AI when the length is at least {score[pred == 1].min():,.0f} bytes (step of 50 bytes); "
-          f"{100 * pred.mean():.2f}% called AI, accuracy {100 * np.mean(pred == y):.2f}%, balanced accuracy "
-          f"{100 - (fpr + fnr) / 2:.2f}%")
+    print(f"{len(table):,} texts: AI when the length is at least {score[pred == 1].min():,.0f} bytes "
+          f"(step of 50 bytes), {100 * pred.mean():.2f}% called AI, accuracy {100 * np.mean(pred == y):.2f}%, "
+          f"balanced accuracy {100 - (fpr + fnr) / 2:.2f}%")
     return 0
 
 

@@ -4,7 +4,7 @@
                                       [--ours-model FILE] [--workers N]
 
 NumPy and pandas only: nothing here reads a text or runs a language model. --scores is the folder csv/per_text (one
-row per text, keyed by the SHA-256 digest of the text; its README.md lists the files). On the training and validation
+row per text, keyed by the SHA-256 digest of the text), whose README.md lists the files. On the training and validation
 texts only, this script fits every method as the runs of the paper did, then prints Tables 1 and 2 on test set (a),
 the 325,766 test texts matched by length within each dataset (in_a = 1), and test set (b), all the 1,062,979 test
 texts of the five unseen datasets.
@@ -16,15 +16,16 @@ The methods, each with the language model that its validation score S picks (met
                                 value of the refit is above 0. For AUROC and TPR the texts that the automaton calls rank
                                 above all others, each group in the order of the decision value.
   LoRA classifier (Falcon-7B), DeBERTa-v3-large, GPTTrace-1B (Ettin-1B)
-                                the score logit(AI) - logit(Human); AI above the threshold with the highest accuracy on
-                                the 14,654 validation texts of the fine-tuning (fit_threshold).
+                                the score logit(AI) - logit(Human). A text is AI when its score is above the threshold
+                                with the highest accuracy on the 14,654 validation texts of the fine-tuning
+                                (fit_threshold).
   Fast-DetectGPT (Falcon-7B), Binoculars (Ettin-150M)
                                 W and K by validation on the training texts not drawn (zero_shot_pair.scan), then 10
-                                refits of a logistic regression on the standardized score (zero_shot_pair.fit); AI when
-                                the decision value is above 0. AUROC and TPR rank the score.
+                                refits of a logistic regression on the standardized score (zero_shot_pair.fit). A text
+                                is AI when the decision value is above 0. AUROC and TPR rank the score.
   gzip-kNN                      for every k from 1 to 64, the threshold with the highest accuracy on the 10,000 validation
-                                queries; the k with the highest of these accuracies (the smaller of equal ones). AI when
-                                the decision value with that k is above its threshold.
+                                queries, then the k with the highest of these accuracies (the smaller of equal ones). AI
+                                when the decision value with that k is above its threshold.
   Length only                   no fit: AI when the 50-byte length step of a text is at least the step that splits the
                                 texts of the test set most nearly in half (methods/length_only.py).
 A method with refits gives the mean of every measure over its 10 refits. A text without a finite score is left out of
@@ -34,21 +35,21 @@ validation score S of the language model of each method, on its own validation t
 The measures, in %, on all the texts of a test set and on each dataset alone: ACC, FPR, FNR, the balanced accuracy
 100 - (FPR + FNR) / 2, F1 (the F1 score of the AI class), Macro-F1 (the mean of the F1 scores of the AI and of the
 Human class), AUROC (the rank statistic, tied scores sharing their average rank) and TPR@FPR=f (the share of
-the AI texts whose score is above the (floor(f n_H) + 1)-th highest score of the n_H Human texts); a dataset-macro
-value is the mean over the five datasets; S = (TPR@FPR=1% + TPR@FPR=5% + balanced accuracy) / 3 on all the texts.
+the AI texts whose score is above the (floor(f n_H) + 1)-th highest score of the n_H Human texts). A dataset-macro
+value is the mean over the five datasets, and S = (TPR@FPR=1% + TPR@FPR=5% + balanced accuracy) / 3 on all the texts.
 Table 1: the balanced accuracy on each dataset (printed here with the ACC in parentheses, which is not in the paper's table).
-Table 2: FPR; the dataset-macro balanced accuracy, F1 and Macro-F1; TPR@FPR=1%, TPR@FPR=5%; S. Beside it, not in the
-paper's table: the dataset-macro ACC, the pooled ACC, balanced accuracy, F1 and Macro-F1, that is, the values on all the
-texts of a test set at once, and AUROC (dataset-macro and pooled).
+Table 2: FPR, the dataset-macro values (balanced accuracy, F1 and Macro-F1), TPR@FPR=1%, TPR@FPR=5% and S. Beside it,
+not in the paper's table: the dataset-macro ACC, the pooled ACC, balanced accuracy, F1 and Macro-F1, that is, the
+values on all the texts of a test set at once, and AUROC (dataset-macro and pooled).
 
   --check [FILE]   compare every number of the two tables with the numbers printed in the paper (default
-                   tests/paper_tables.json), as printed; exit 1 on any difference
+                   tests/paper_tables.json), as printed, and exit 1 on any difference
   --results DIR    write table1.csv and table2.csv: the values of the two tables, unrounded
   --models DIR     write the fitted models, numbers only: ours.json, decision_rules.json, and scan_fdg.csv and
                    scan_bino.csv (every cell W, K of the scans of Fast-DetectGPT and Binoculars)
   --out FILE       write every measure of every method: test_set, method, group, measure, value
   --ours-model F   read the model of our method (an ours.json) instead of fitting it
-  --workers N      processes for the scans of Fast-DetectGPT and Binoculars (default 3; 0: in this process)
+  --workers N      processes for the scans of Fast-DetectGPT and Binoculars (default 3, and 0 runs them in this process)
 """
 from __future__ import annotations
 
@@ -97,7 +98,7 @@ def say(message: str) -> None:
 # ---------------------------------------------------------------------------------- the measures
 def auroc(is_ai, score) -> float:
     """The rank statistic: (sum of the ranks of the AI texts - n_AI (n_AI + 1) / 2) / (n_AI n_HUMAN), tied scores
-    sharing their average rank; NaN without texts of both labels."""
+    sharing their average rank. It is NaN without texts of both labels."""
     y = np.asarray(is_ai).astype(int)
     s = np.asarray(score, dtype=float)
     n_ai = int(np.sum(y == 1))
@@ -111,7 +112,7 @@ def auroc(is_ai, score) -> float:
 
 def tpr_at(y, s, fpr) -> float:
     """TPR at a fixed FPR: the threshold is the (floor(fpr x n_HUMAN) + 1)-th highest HUMAN score, and an AI text counts
-    when its score is strictly above it; NaN when a label has fewer than 20 texts."""
+    when its score is strictly above it. The TPR is NaN when a label has fewer than 20 texts."""
     h = np.sort(s[y == 0])[::-1]
     a = s[y == 1]
     if len(h) < 20 or len(a) < 20:
@@ -123,7 +124,7 @@ def tpr_at(y, s, fpr) -> float:
 
 def f1_scores(y, p) -> tuple:
     """(F1, Macro-F1) in %: the F1 score of the AI class, 2 TP / (2 TP + FP + FN), and the mean of the F1 scores of the AI
-    and of the Human class; the F1 score of a class that no text has and no text is called is 0."""
+    and of the Human class. The F1 score of a class that no text has and no text is called is 0."""
     tp, tn = float(np.sum((y == 1) & (p == 1))), float(np.sum((y == 0) & (p == 0)))
     wrong = float(len(y)) - tp - tn                                                     # FP + FN
     ai = 2.0 * tp / (2.0 * tp + wrong) if tp + wrong else 0.0
@@ -133,7 +134,7 @@ def f1_scores(y, p) -> tuple:
 
 def measures(y, score, called, ds, pred) -> dict:
     """{(group, measure): value in %} of one decision rule: the texts that the IRC automaton calls are AI and, for
-    AUROC and TPR, stand above every other text in the order of the score; a text without a finite score is left out."""
+    AUROC and TPR, stand above every other text in the order of the score. A text without a finite score is left out."""
     ok = np.isfinite(score)
     lo, hi = float(np.nanmin(score)), float(np.nanmax(score))
     g = np.where(called, score + (hi - lo + 1.0), score)
@@ -160,7 +161,7 @@ def with_macro(vals: dict) -> dict:
 
 
 def summary(y, ds, score, pred, called=None) -> dict:
-    """The measures of a method on some texts: score and pred are [texts] or [texts, refits]; every measure is the
+    """The measures of a method on some texts: score and pred are [texts] or [texts, refits]. Every measure is the
     mean over the refits, and the dataset-macro value is taken of these means."""
     score = np.asarray(score, dtype=float).reshape(len(y), -1)
     pred = np.asarray(pred).reshape(len(y), -1)
@@ -187,8 +188,8 @@ def table_values(v: dict) -> dict:
 
 def fit_threshold(score, is_ai) -> float:
     """The threshold with the highest accuracy on these texts, a text being AI when its score is ABOVE it. Candidates:
-    just below the smallest score, the midpoints between consecutive distinct scores, the largest score; among equal
-    bests the one nearest to 0, then the smaller."""
+    just below the smallest score, the midpoints between consecutive distinct scores, the largest score. Among equal
+    bests, the one nearest to 0 is chosen, then the smaller."""
     s = np.asarray(score, dtype=np.float64)
     y = np.asarray(is_ai).astype(int)
     values, inverse = np.unique(s, return_inverse=True)
@@ -239,13 +240,14 @@ def fit_ours(train: pd.DataFrame, args) -> dict:
     else:
         model = ours.fit(train, OURS_WINDOW, OURS_K)
         say(f"our method: fitted on {model['n_train']:,} training texts (W = {model['tier_bytes']} bytes, "
-            f"K = {model['k_cr']}, {len(model['refits']['irc'])} refits); the automaton calls {model['irc_called_train']:,} of them")
+            f"K = {model['k_cr']}, {len(model['refits']['irc'])} refits). The automaton calls "
+            f"{model['irc_called_train']:,} of them")
     return model
 
 
 def ours_validation(model: dict, train: pd.DataFrame) -> dict | None:
-    """The validation of the model's cell (W, K) on the training texts not drawn, with its score S (ours.validation);
-    None when K is not on the grid of the window."""
+    """The validation of the model's cell (W, K) on the training texts not drawn, with its score S (ours.validation),
+    or None when K is not on the grid of the window."""
     try:
         return ours.validation(train, int(model["tier_bytes"]), int(model["k_cr"]), irc=ours.irc_of(model))
     except ValueError:
@@ -261,8 +263,8 @@ def apply_ours(model: dict, test: pd.DataFrame) -> dict:
 
 
 def fit_pair(key: str, train: pd.DataFrame, workers: int) -> tuple:
-    """(W and K by the scan, the 10 refits and the validation score S of Fast-DetectGPT or Binoculars; every cell of
-    the scan)."""
+    """(the decision rule of Fast-DetectGPT or Binoculars (W and K by the scan, the 10 refits and the validation
+    score S), every cell of the scan)."""
     col = PAIRS[key]
     sign = zero_shot_pair.SIGN[col]
     s = sign * train[col].to_numpy(dtype=float)
@@ -272,7 +274,7 @@ def fit_pair(key: str, train: pd.DataFrame, workers: int) -> tuple:
     ok = np.isfinite(s)
     tpr1, tpr5 = select_llm.tpr_at(s[ok], y[ok], 0.01), select_llm.tpr_at(s[ok], y[ok], 0.05)
     say(f"{METHODS[key]}: W = {chosen['W']:,} bytes, K = {chosen['K']} (validation {chosen['accuracy']:.2f}% on "
-        f"{chosen['n_val']:,} training texts not drawn; {len(frame)} cells)")
+        f"{chosen['n_val']:,} training texts not drawn, {len(frame)} cells in the scan)")
     return {"column": col, "sign": sign, "W": chosen["W"], "K": chosen["K"], "validation_accuracy": chosen["accuracy"],
             "n_validation": chosen["n_val"], "n_train": int(ok.sum()), "refits": refits,
             "thresholds": [zero_shot_pair.threshold(r, sign) for r in refits],
@@ -365,8 +367,8 @@ def evaluate(folder: Path, args) -> dict:
         res["counts"][s_name] = {"All": int(m.sum()), "AI": int((m & (y == 1)).sum()),
                                  **{d: int((m & (ds == d)).sum()) for d in DATASETS}}
         calls = per_text["ours"]["called"][m]
-        say(f"test set ({s_name}): {int(m.sum()):,} texts; the automaton of our method calls {int(calls.sum()):,} of them "
-            f"({int((calls & (y[m] == 0)).sum()):,} Human)")
+        say(f"test set ({s_name}): {int(m.sum()):,} texts. The automaton of our method calls {int(calls.sum()):,} of "
+            f"them ({int((calls & (y[m] == 0)).sum()):,} Human)")
         for key in METHODS:
             if key == "length":
                 score, pred = length_only.median_cut(size[m])
@@ -425,8 +427,8 @@ def heading(res: dict, s: str) -> str:
 
 
 def print_tables(res: dict, cells: dict) -> None:
-    print("\nTable 1. Balanced accuracy (%) on each of the five unseen datasets; in parentheses, not in the paper's table, the "
-          "accuracy (ACC) on test set (b)")
+    print("\nTable 1. Balanced accuracy (%) on each of the five unseen datasets. The accuracy (ACC) on test set (b), "
+          "in parentheses, is not in the paper's table")
     print(f"{'':<29}{'TRAIN':>13}   TEST Balanced ACC (ACC)")
     print(f"{'Method':<29}{'window':>8}{'K':>5}" + "".join(f"{d:>15}" for d in DATASETS))
     for s in TEST_SETS:
@@ -438,7 +440,7 @@ def print_tables(res: dict, cells: dict) -> None:
             row = [cells[(1, s, name, d)][1] + ("" if s == "a" else f" ({res['tables'][(key, s)][(d, 'accuracy')]:.2f})")
                    for d in DATASETS]
             print(f"{name:<29}{w:>8}{k:>5}" + "".join(f"{x:>15}" for x in row))
-    print("\nTable 2. All the texts of each test set (%); dataset-macro: the mean over the five datasets")
+    print("\nTable 2. All the texts of each test set (%). A dataset-macro value is the mean over the five datasets")
     print(f"{'':<29}{'':>7}" + f"{'Dataset-macro':>15}" * 3)
     print(f"{'Method':<29}{'FPR':>7}{'Balanced ACC':>15}{'F1':>15}{'Macro-F1':>15}{'TPR@FPR=1%':>12}"
           f"{'TPR@FPR=5%':>12}{'S':>8}")
@@ -458,7 +460,7 @@ def print_tables(res: dict, cells: dict) -> None:
 
 
 def print_validation(res: dict) -> None:
-    print("\nValidation score S of the language model of each method (%; S = (TPR@FPR=1% + TPR@FPR=5% + balanced "
+    print("\nValidation score S of the language model of each method, in % (S = (TPR@FPR=1% + TPR@FPR=5% + balanced "
           "accuracy) / 3 on its validation texts, select_llm.py)")
     print(f"{'Method':<29}{'TPR@FPR=1%':>12}{'TPR@FPR=5%':>12}{'Bal. ACC':>10}{'S':>8}")
     for key in LANGUAGE_MODELS:

@@ -1,25 +1,25 @@
 """Checks of methods/finetuning.py and of the files of the three fine-tuned classifiers on the CPU, with tiny random models built here (nothing is downloaded).
 
-    python train_and_test/tests/test_finetuning.py          (from any folder; about a minute on a CPU)
+    python train_and_test/tests/test_finetuning.py          (from any folder, about a minute on a CPU)
 
 The tiny models have the classes of the three base models: a ModernBERT encoder (the architecture of the Ettin
 encoders, here with dropout), a DeBERTa-v2 encoder (that of DeBERTa-v3-large) and a Falcon causal language model (that
-of Falcon-7B, saved in bfloat16 as Falcon-7B is published), each with a word-level tokenizer; the texts are synthetic
+of Falcon-7B, saved in bfloat16 as Falcon-7B is published), each with a word-level tokenizer. The texts are synthetic
 sentences whose label is told by one word.
 
-  1. the recipe without a model: the hold-out rule on the cell sizes of the paper's balanced MAGE texts and the plan
+  1. The recipe without a model: the hold-out rule on the cell sizes of the paper's balanced MAGE texts and the plan
      of its runs, the order of their first epoch (the digest that their records give), the learning rates that their
-     records give at the kept evaluations, the micro-batches, the measures and early stopping;
-  2. the LoRA layer against a computation written apart;
-  3. one optimizer step: an encoder is float32 throughout, and the loss on the batch falls; the LoRA classifier
-     changes its adapters and its head only, and its float16 base stays bit for bit; the other precisions (fp16
-     autocast of an encoder, a bfloat16 base of the LoRA classifier) run;
+     records give at the kept evaluations, the micro-batches, the measures and early stopping.
+  2. The LoRA layer against a computation written apart.
+  3. One optimizer step: an encoder is float32 throughout, and the loss on the batch falls. The LoRA classifier
+     changes its adapters and its head only, and its float16 base stays bit for bit. The other precisions (fp16
+     autocast of an encoder, a bfloat16 base of the LoRA classifier) run.
   4. train for the three kinds: the files and their float32 weights, no hold-out text given to the optimizer and every
      training text once per epoch, the kept weights are those of the best evaluation (the hold-out scored by score,
-     with --role validation where the training file has the column role), a base with a trained head is refused;
-  5. score: logit(AI) - logit(Human) computed by hand, one text at a time; a run started again after a killed one
-     writes every text once;
-  6. a training stopped and started again gives the evaluations and the weights of one uninterrupted run.
+     with --role validation where the training file has the column role), a base with a trained head is refused.
+  5. score: logit(AI) - logit(Human) computed by hand, one text at a time. A run started again after a killed one
+     writes every text once.
+  6. A training stopped and started again gives the evaluations and the weights of one uninterrupted run.
 """
 import contextlib
 import hashlib
@@ -116,7 +116,7 @@ def check_recipe() -> None:
           "(14,654 after the last check), and the plan of the paper's runs on the 278,620 others", int(held.sum()) == 14692
           and per_tier == [9706, 3194, 1026, 490, 276]
           and steps == {"steps_per_epoch": 4354, "total_steps": 13062, "warmup_steps": 653, "eval_every": 545},
-          f"hold-out per tier {per_tier}; {steps}")
+          f"hold-out per tier {per_tier}, plan {steps}")
     digest = hashlib.sha256(FD.epoch_order(278620, 20261120, 0).astype("<i8").tobytes()).hexdigest()[:16]
     check("1. the order of the first epoch of 278,620 training texts is that of the paper's runs", digest ==
           "221c079468aa227b", f"digest {digest} (numpy {np.__version__})")
@@ -143,7 +143,7 @@ def check_recipe() -> None:
     stopper = FD.EarlyStopping(3)
     best = [stopper.update(x) for x in (0.5, 0.4, 0.45, 0.4, 0.39, 0.41, 0.39, 0.5)]
     y, s = np.array([1, 1, 0, 0]), np.array([2.0, 0.0, 0.0, -1.0])
-    check("1. early stopping (a strictly lower loss is a new best; 3 in a row without one stop) and the measures",
+    check("1. early stopping (a strictly lower loss is a new best, and 3 in a row without one stop) and the measures",
           best == [True, True, False, False, True, False, False, False] and stopper.stop
           and abs(FD.cross_entropy([0.0], [1]) - np.log(2)) < 1e-15 and FD.auroc(y, s) == 0.875
           and FD.accuracy_at_zero(s, y) == 0.75, f"best {best}, AUROC {FD.auroc(y, s)}")
@@ -163,8 +163,8 @@ def check_lora_layer() -> None:
         y = layer(x)
         by_hand = base(x).float() + (8.0 / 4) * ((x.float() @ layer.lora_A.T) @ layer.lora_B.T)
     gap = float((y.float() - by_hand).abs().max())
-    check("2. the LoRA layer: y = W x + (alpha / r) B A x in float32, rounded once to the float16 of W x; B zero at "
-          "the start; A float32 within the Kaiming bound 1 / sqrt(in)",
+    check("2. the LoRA layer: y = W x + (alpha / r) B A x in float32, rounded once to the float16 of W x, with B "
+          "zero at the start and A float32 within the Kaiming bound 1 / sqrt(in)",
           start and y.dtype == torch.float16 and gap <= 2.0 ** -10 * float(by_hand.abs().max()) + 1e-3
           and layer.lora_A.dtype == torch.float32 and float(layer.lora_A.detach().abs().max()) <= 12 ** -0.5,
           f"largest difference {gap:.1e}")
@@ -216,8 +216,8 @@ def build_models(root: Path) -> dict:
 
 
 def make_table(n: int, seed: int) -> pd.DataFrame:
-    """n distinct synthetic texts of 3 to 30 words, the word of the label among them, every second one AI; two texts
-    are hard for a CSV reader (the string NA; a comma, quotes and a line break)."""
+    """n distinct synthetic texts of 3 to 30 words, the word of the label among them, every second one AI. Two texts
+    are hard for a CSV reader (the string NA, and a text with a comma, quotes and a line break)."""
     rng = np.random.default_rng(seed)
     texts = ["NA", 'the, "of" and\nto ' + MARK[1]]
     while len(texts) < n:
@@ -277,21 +277,21 @@ def check_one_step(table: pd.DataFrame) -> None:
         changed = {n for n, p in det.model.named_parameters() if not torch.equal(p.detach(), before[n])}
         dtypes = {str(p.dtype).replace("torch.", "") for p in det.model.parameters()}
         if cfg["kind"] == "encoder":
-            check(f"3. {preset}: every weight float32 and trained, no autocast, no gradient scaler; one step lowers "
+            check(f"3. {preset}: every weight float32 and trained, no autocast, no gradient scaler. One step lowers "
                   "the loss of its batch", dtypes == {"float32"} and det.scaler is None and det.precision == "float32"
                   and all(p.requires_grad for p in det.model.parameters()) and len(changed) > 0 and loss1 < loss0,
-                  f"loss {loss0:.6f} -> {loss1:.6f}; {len(changed)} of {len(before)} weight tensors changed")
+                  f"loss {loss0:.6f} -> {loss1:.6f}, {len(changed)} of {len(before)} weight tensors changed")
             continue
         trained = {n for n, p in det.model.named_parameters() if p.requires_grad}
         frozen = [p for n, p in det.model.named_parameters() if n not in trained]
-        check(f"3. {preset}: one step changes the adapters and the head only; the base, frozen in float16, stays bit "
-              "for bit; the adapters and the head are float32; a gradient scaler",
+        check(f"3. {preset}: one step changes the adapters and the head only, the base (frozen in float16) stays bit "
+              "for bit, the adapters and the head are float32, and there is a gradient scaler",
               changed <= trained and "score.weight" in changed and any(n.endswith("lora_B") for n in changed)
               and trained == {n for n in before if FD.is_trainable_name(n)}
               and all(p.dtype == torch.float16 for p in frozen)
               and all(p.dtype == torch.float32 for n, p in det.model.named_parameters() if n in trained)
               and det.scaler is not None and len(trained) == 2 * 4 * 2 + 1,
-              f"{len(changed)} of {len(trained)} trained tensors changed, {len(frozen)} frozen tensors unchanged; "
+              f"{len(changed)} of {len(trained)} trained tensors changed, {len(frozen)} frozen tensors unchanged, "
               f"loss {loss0:.4f} -> {loss1:.4f}")
     # the options that are not the paper's setting: fp16 autocast for an encoder, a bfloat16 base for LoRA
     det, _ = new_detector("tiny-ettin")
@@ -308,11 +308,11 @@ def check_one_step(table: pd.DataFrame) -> None:
     lora.train_step(lora.tokens(table["text"].tolist())[0], labels, rows)
     changed = {n for n, p in lora.model.named_parameters() if not torch.equal(p.detach(), before[n])}
     base_dtypes = {p.dtype for n, p in lora.model.named_parameters() if not FD.is_trainable_name(n)}
-    check("3. the other precisions: fp16 autocast of an encoder (a gradient scaler; scores near float32) and a "
-          "bfloat16 base of the LoRA classifier (no gradient scaler; the base unchanged)",
+    check("3. the other precisions: fp16 autocast of an encoder (a gradient scaler, scores near float32) and a "
+          "bfloat16 base of the LoRA classifier (no gradient scaler, the base unchanged)",
           det.scaler is not None and np.isfinite(step) and gap < 1e-2 and lora.scaler is None
           and base_dtypes == {torch.bfloat16} and changed and all(FD.is_trainable_name(n) for n in changed),
-          f"fp16 autocast: largest score difference {gap:.1e}; {lora.precision}")
+          f"fp16 autocast: largest score difference {gap:.1e}. LoRA classifier with {lora.precision}")
 
 
 # ---------------------------------------------------------------- 4. train
@@ -325,7 +325,7 @@ def safetensors_dtypes(path: Path) -> tuple:
 
 
 def check_train(root: Path, table: pd.DataFrame) -> dict:
-    """The three tiny trainings (the encoders by the command line); returns their folders."""
+    """The three tiny trainings (the encoders by the command line). Returns their folders."""
     with_role = table.copy()
     held = FD.holdout_mask(table["label"], [len(t.encode("utf-8")) for t in table["text"]], 0.2)
     with_role["role"] = np.where(held, "validation", "train")
@@ -359,12 +359,12 @@ def check_train(root: Path, table: pd.DataFrame) -> dict:
             want = ({"config.json", "model.safetensors", "detector.json"} if kind == "encoder"
                     else {FD.ADAPTERS, "detector.json"})
             check(f"4. {preset}: train writes the model files and detector.json, every weight in float32"
-                  + ("" if kind == "encoder" else " (the adapters and the head only)") + "; no checkpoint is left",
+                  + ("" if kind == "encoder" else " (the adapters and the head only)") + ", and no checkpoint is left",
                   code == 0 and want <= set(files) and "tokenizer.json" in files and FD.CHECKPOINT not in files
                   and dtypes == {"float32"} and (kind == "encoder" or all(FD.is_trainable_name(k) for k in keys))
                   and rec["precision"] == ("float32" if kind == "encoder" else "base frozen in float16, LoRA "
                                            "adapters and head in float32, gradient scaler"),
-                  f"{len(keys)} tensors; {time.time() - t0:.1f} s; precision: {rec['precision']}")
+                  f"{len(keys)} tensors, {time.time() - t0:.1f} s, precision: {rec['precision']}")
             mask = FD.read_training_file(root / csv, share=0.2)["held"]
             spe = rec["plan"]["steps_per_epoch"]
             epochs = [np.concatenate(given[e * spe:(e + 1) * spe]) for e in range(len(given) // spe)]
@@ -390,8 +390,8 @@ def check_train(root: Path, table: pd.DataFrame) -> dict:
                   and FD.accuracy_at_zero(got["score"], got["label"]) == rec["best"]["val_accuracy"]
                   and rec["best"]["val_loss"] == min(h["val_loss"] for h in rec["history"])
                   and rec["best"]["val_loss"] < curve[0],
-                  f"validation loss {loss:.6f} against {rec['best']['val_loss']:.6f} at step {rec['best']['step']}; "
-                  f"curve {curve}; accuracy at 0 {100 * rec['best']['val_accuracy']:.1f}%")
+                  f"validation loss {loss:.6f} against {rec['best']['val_loss']:.6f} at step {rec['best']['step']}, "
+                  f"curve {curve}, accuracy at 0 {100 * rec['best']['val_accuracy']:.1f}%")
     finally:
         FD.Detector.train_step = real
     cfg = {**FD.RECIPE, **FD.PRESETS["tiny-ettin"]}
@@ -435,8 +435,8 @@ def check_score(root: Path, table: pd.DataFrame, folders: dict) -> None:
                 gaps.append(abs(float(z[1] - z[0]) - stored[table["text_sha256"][i]]))
         lora = preset == "tiny-lora"
         check(f"5. {preset}: the score is logit(AI) - logit(Human) of the model, computed by hand one text at a time "
-              "without padding" + (" (the hidden state of the last token through the head; the base computes in "
-                                   "float16, so within 1e-3)" if lora else " (float32, within 1e-5)"),
+              "without padding" + (" (the hidden state of the last token through the head, within 1e-3 since the base "
+                                   "computes in float16)" if lora else " (float32, within 1e-5)"),
               max(gaps) < (1e-3 if lora else 1e-5) and len(stored) == len(table),
               f"largest difference {max(gaps):.1e} on {len(gaps)} texts, {len(stored)} rows")
     out, once, twice = folders["tiny-ettin"], root / "scores_once.csv", root / "scores_twice.csv"
@@ -455,7 +455,7 @@ def check_score(root: Path, table: pd.DataFrame, folders: dict) -> None:
           "every text has one row, in the order of the input, and a third run adds nothing",
           before == 90 and n == len(table) - 90 and again[0] == 0 and len(b) == len(table) == b["text_sha256"].nunique()
           and list(b["text_sha256"]) == list(table["text_sha256"]) and len(m) == len(table) and gap < 1e-5,
-          f"{before} rows, then {n} added; largest difference from one run {gap:.1e}")
+          f"{before} rows, then {n} added, largest difference from one run {gap:.1e}")
 
 
 # ---------------------------------------------------------------- 6. a training stopped and started again
@@ -492,11 +492,11 @@ def check_resume(root: Path, folders: dict) -> None:
         scaler = ", with the state of the gradient scaler" if b["kind"] == "lora" else ""
         check(f"6. {preset}: train stopped after 13 steps (exit code 3, the checkpoint of the best evaluation so far "
               f"kept{scaler}) and started again gives the evaluations and the weights of one uninterrupted run, bit "
-              "for bit; a third start finds it done" + ("; another preset into its folder is refused"
-                                                         if preset == "tiny-ettin" else ""),
+              "for bit. A third start finds the training done" + (", and another preset into its folder is refused"
+                                                                  if preset == "tiny-ettin" else ""),
               stopped and same and equal and c["settings_digest"] == b["settings_digest"] and other
               and not (twice / FD.CHECKPOINT).is_file() and (b["kind"] == "encoder" or ckpt["scaler"] is not None),
-              f"checkpoint at step {ckpt['step']}; {len(b['history'])} evaluations, kept step {b['best']['step']}, "
+              f"checkpoint at step {ckpt['step']}, {len(b['history'])} evaluations, kept step {b['best']['step']}, "
               f"{len(wa)} weight tensors equal")
 
 

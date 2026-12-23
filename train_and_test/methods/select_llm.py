@@ -5,10 +5,10 @@ Every method that reads a language model runs the candidate with the highest val
     S = (TPR@FPR=1% + TPR@FPR=5% + balanced accuracy) / 3              (in %)
 
 on its own validation texts, never on a test text:
-  our method              the training texts not drawn, at its W and K (ours.validation): the mean of 10 draws; the
-                          texts that the combined IRC automaton calls rank above all others
-  Fast-DetectGPT,         TPR on the scores of all the training texts (zero_shot_pair.py); the balanced accuracy is the
-  Binoculars              validation accuracy of their scan of W and K at the chosen cell (on a balanced set)
+  our method              the training texts not drawn, at its W and K (ours.validation): the mean of 10 draws, where
+                          the texts that the combined IRC automaton calls rank above all others
+  Fast-DetectGPT,         TPR on the scores of all the training texts (zero_shot_pair.py), and the balanced accuracy is
+  Binoculars              the validation accuracy of their scan of W and K at the chosen cell (on a balanced set)
   fine-tuned classifiers  the 14,654 validation texts of the fine-tuning: the score logit(AI) - logit(Human), the
                           balanced accuracy at 0
 
@@ -22,7 +22,7 @@ LoRA (the LoRA classifier), and GPTTrace, the Ettin encoders of the column, pick
     python select_llm.py --validation VALIDATION_S.csv
 
 The CSV has one row per method and candidate language model, with the columns method, language_model, tpr1, tpr5,
-balanced_acc and S (in %); S is checked against the three measures. The picks of the paper: our method Ettin-150M,
+balanced_acc and S (in %). S is checked against the three measures. The picks of the paper: our method Ettin-150M,
 Fast-DetectGPT Falcon-7B, Binoculars Ettin-150M, GPTTrace Ettin-1B, the LoRA classifier Falcon-7B.
 """
 from __future__ import annotations
@@ -56,8 +56,8 @@ def score_S(tpr1: float, tpr5: float, balanced_acc: float) -> float:
 
 def measures(score, is_ai, pred, called=None) -> dict:
     """The validation measures of a decision rule, in %: accuracy, FPR, FNR, balanced accuracy, TPR@FPR=1% and 5%.
-    ``pred``: 1 AI, 0 Human; ``called``: texts called AI before the score (the combined IRC automaton), which rank
-    above all the other texts for the TPR, each group in the order of the score."""
+    In ``pred``, 1 is AI and 0 is Human, and ``called`` marks the texts called AI before the score (the combined IRC
+    automaton), which rank above all the other texts for the TPR, each group in the order of the score."""
     s, y = np.asarray(score, dtype=float), np.asarray(is_ai).astype(int)
     p = np.asarray(pred).astype(bool)
     if called is not None:

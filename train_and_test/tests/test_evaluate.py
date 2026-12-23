@@ -3,20 +3,20 @@ files of the paper (when their folder is given, a few minutes).
 
     python train_and_test/tests/test_evaluate.py [csv/per_text]
 
-Synthetic: every file of csv/per_text is made up with its columns (no text anywhere); test set (a) is matched by length
-within each dataset, as in the paper.
-  1. every method and test set; the texts per dataset; the numbers of the two tables have the keys of
-     tests/paper_tables.json, which holds the 220 numbers printed in the paper;
-  2. by hand: the fine-tuned classifiers (the threshold of their validation texts), gzip-kNN (the k and threshold that
-     validation picks) and Length only (the longer half; 50.00 on a set matched by length);
-  3. Fast-DetectGPT: the texts without a score are left out, and each measure is the mean of its 10 refits;
-  4. our method: the accuracy by hand from ours.py; its model file (--ours-model) gives the same tables;
-  5. the command line: --check passes on the numbers of the computed tables and fails on one changed number;
-     --results writes the values of the tables; --models writes the fitted models;
-  6. a test text missing from the test_values files stops the run;
+Synthetic: every file of csv/per_text is made up with its columns (no text anywhere), and test set (a) is matched by
+length within each dataset, as in the paper.
+  1. Every method and test set, and the texts per dataset. The numbers of the two tables have the keys of
+     tests/paper_tables.json, which holds the 220 numbers printed in the paper.
+  2. By hand: the fine-tuned classifiers (the threshold of their validation texts), gzip-kNN (the k and threshold that
+     validation picks) and Length only (the longer half, which gives 50.00 on a set matched by length).
+  3. Fast-DetectGPT: the texts without a score are left out, and each measure is the mean of its 10 refits.
+  4. Our method: the accuracy by hand from ours.py, and the same tables from its model file (--ours-model).
+  5. The command line: --check passes on the numbers of the computed tables and fails on one changed number, --results
+     writes the values of the tables, and --models writes the fitted models.
+  6. A test text missing from the test_values files stops the run.
   7. csv/results: its README.md names every CSV file there, and no cell holds more than a short label (no text).
-With the folder of the paper: evaluate.py --check gives all 220 numbers of Tables 1 and 2 as printed; its table1.csv
-and table2.csv equal csv/results; the validation scores S of the chosen language models equal
+With the folder of the paper: evaluate.py --check gives all 220 numbers of Tables 1 and 2 as printed, its table1.csv
+and table2.csv equal csv/results, and the validation scores S of the chosen language models equal
 csv/results/validation_S.csv.
 """
 import contextlib
@@ -58,7 +58,7 @@ def quiet(fn, *a, **kw):
 
 
 def make_folder(folder: Path, seed: int = 3) -> dict:
-    """The files of csv/per_text, made up; returns what the checks need."""
+    """Makes up the files of csv/per_text and returns what the checks need."""
     rng = np.random.default_rng(seed)
     train = synthetic(8000, seed + 1).assign(dataset="MAGE")
     y_tr = train["label"].to_numpy()
@@ -137,10 +137,10 @@ def synthetic_checks() -> None:
                                              for d in DATASETS))
         paper = json.loads((HERE / "paper_tables.json").read_text(encoding="utf-8"))
         keys = [(e["table"], e["test_set"], e["row"], e["column"]) for e in paper["values"]]
-        check("1. tests/paper_tables.json: 220 numbers, each once; the computed tables have exactly its keys",
+        check("1. tests/paper_tables.json: 220 numbers, each once, and the computed tables have exactly its keys",
               len(keys) == 220 == paper["count"] and len(set(keys)) == len(keys) and set(keys) == set(cells),
-              f"{len(keys)} numbers; keys only in the computed tables: {len(set(cells) - set(keys))}, only in the paper: "
-              f"{len(set(keys) - set(cells))}")
+              f"{len(keys)} numbers. Keys only in the computed tables: {len(set(cells) - set(keys))}, only in the "
+              f"paper: {len(set(keys) - set(cells))}")
 
         for s, m in sets.items():
             for key, col in E.CLASSIFIERS.items():
@@ -247,7 +247,8 @@ def results_checks() -> None:
     readme = (folder / "README.md").read_text(encoding="utf-8") if (folder / "README.md").is_file() else ""
     named = sorted(set(re.findall(r"`([\w.-]+\.csv)`", readme)))
     check("7. csv/results/README.md names every CSV file of csv/results, and only those", files == named and len(files) > 0,
-          f"{len(files)} files; not named: {sorted(set(files) - set(named))}, named but missing: {sorted(set(named) - set(files))}")
+          f"{len(files)} files. Not named: {sorted(set(files) - set(named))}, named but missing: "
+          f"{sorted(set(named) - set(files))}")
     longest, where = 0, ""
     for name in files:
         t = pd.read_csv(folder / name, dtype=str, keep_default_na=False)

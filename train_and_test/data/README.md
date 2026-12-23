@@ -1,14 +1,15 @@
 # data
 
 This folder is empty in the repository. `prepare_data.py` writes the texts of Section III-A of the paper here, from
-the raw files of the six public datasets (`--download` fetches them; step 1 of the root README.md gives the command):
+the raw files of the six public datasets (`--download` fetches them, and step 1 of the root README.md gives the
+command):
 
 - `mage.csv`: the 293,274 balanced MAGE texts, after the step on hybrid texts: `text_sha256, label, n_bytes,
-  in_training_set, role, text`. `in_training_set` = 1 for the 244,062 texts of the training set (matched by length);
-  `role` = `validation` for the 14,654 texts that the fine-tuned classifiers hold out (they learn from the other
+  in_training_set, role, text`. `in_training_set` = 1 for the 244,062 texts of the training set (matched by length),
+  and `role` = `validation` for the 14,654 texts that the fine-tuned classifiers hold out (they learn from the other
   278,620).
-- `test.csv`: the 1,062,979 texts of test set (b): `text_sha256, dataset, label, n_bytes, in_a, text`; `in_a` = 1 for
-  the 325,766 texts of test set (a), matched by length within each dataset.
+- `test.csv`: the 1,062,979 texts of test set (b): `text_sha256, dataset, label, n_bytes, in_a, text`, with `in_a` = 1
+  for the 325,766 texts of test set (a), matched by length within each dataset.
 - `counts.csv`: the AI and Human texts of every dataset at every stage.
 
 `--order ../csv/per_text/mage_texts.csv.gz` gives `mage.csv` the row order and the hold-out of the paper's runs (the

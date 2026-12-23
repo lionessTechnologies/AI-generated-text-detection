@@ -1,13 +1,13 @@
 """Checks of methods/select_llm.py on the CPU (no language model, seconds):
   1. S = (TPR@FPR=1% + TPR@FPR=5% + balanced accuracy) / 3 gives the validation score of every method and candidate
-     language model of the paper (the values below, from the paper's validation runs);
-  2. the choice: our method Ettin-150M, Fast-DetectGPT Falcon-7B, Binoculars Ettin-150M, GPTTrace Ettin-1B (the Ettin
+     language model of the paper (the values below, from the paper's validation runs).
+  2. The choice: our method Ettin-150M, Fast-DetectGPT Falcon-7B, Binoculars Ettin-150M, GPTTrace Ettin-1B (the Ettin
      rows of the fine-tuned classifiers) and the LoRA classifier Falcon-7B (the highest of that column), both with the
-     fine-tuned classifiers as one column and with GPTTrace as a method of its own;
-  3. the command line on these rows; a row whose S is not the mean of its three measures is reported (exit 1);
-  4. the measures on a small example worked by hand (TPR at the (floor(f n_H) + 1)-th highest Human score, the texts
-     called before the score ranked first, the balanced accuracy);
-  5. when the repository holds csv/results/validation_S.csv: its picks are those of the paper.
+     fine-tuned classifiers as one column and with GPTTrace as a method of its own.
+  3. The command line on these rows. A row whose S is not the mean of its three measures is reported (exit 1).
+  4. The measures on a small example worked by hand (TPR at the (floor(f n_H) + 1)-th highest Human score, the texts
+     called before the score ranked first, the balanced accuracy).
+  5. When the repository holds csv/results/validation_S.csv: its picks are those of the paper.
 
     python train_and_test/tests/test_select_llm.py
 """
@@ -93,7 +93,7 @@ def main() -> int:
     want = {"Our method": "Ettin-150M", "Fast-DetectGPT": "Falcon-7B-Base", "Binoculars": "Ettin-150M",
             "fine-tuned classifier": "Falcon-7B-Base", "GPTTrace": "Ettin-1B", "DeBERTa-v3-large": "DeBERTa-v3-large"}
     check("2. the picks of the paper, the fine-tuned classifiers as one column (GPTTrace: its Ettin rows)",
-          {m: r["language_model"] for m, r in picks.items()} == want and not bad, "; ".join(good))
+          {m: r["language_model"] for m, r in picks.items()} == want and not bad, ", ".join(good))
     split = table.copy()
     ettin_ft = (split["method"] == "fine-tuned classifier") & split["language_model"].str.startswith("Ettin")
     split.loc[ettin_ft, "method"] = "GPTTrace"
@@ -103,7 +103,7 @@ def main() -> int:
     check("2. the same picks with GPTTrace as a method of its own and the other fine-tuned classifiers as the LoRA "
           "classifier", picks2["GPTTrace"]["language_model"] == "Ettin-1B"
           and picks2["LoRA classifier"]["language_model"] == "Falcon-7B-Base" and not bad2 and len(good2) == 5,
-          "; ".join(good2))
+          ", ".join(good2))
     tie = pd.DataFrame([("m", "first", 1.0, 1.0, 1.0, 1.0), ("m", "second", 1.0, 1.0, 1.0, 1.0)], columns=COLUMNS)
     check("2. of equal S the first row", SL.choose(tie)["m"]["language_model"] == "first")
 
@@ -128,7 +128,7 @@ def main() -> int:
 
     y = np.array([0] * 100 + [1] * 100)
     s = np.concatenate([np.arange(100, dtype=float), np.arange(100, dtype=float) + 50.5])
-    # Human scores 0..99: at FPR 1% the threshold is the 2nd highest Human score, 98; at 5% the 6th, 94
+    # Human scores 0..99: at FPR 1% the threshold is the 2nd highest Human score (98), at 5% the 6th (94)
     t1, t5 = SL.tpr_at(s, y, 0.01), SL.tpr_at(s, y, 0.05)
     called = np.zeros(200, dtype=bool)
     called[100:110] = True                       # the ten lowest AI texts called before the score: ranked first
@@ -136,7 +136,7 @@ def main() -> int:
     want = {"tpr1": 62.0, "tpr5": 66.0, "fpr": 0.0, "fnr": 60.0, "balanced_accuracy": 70.0, "accuracy": 70.0}
     check("4. TPR at the (floor(f n_H) + 1)-th highest Human score, the called texts first, the balanced accuracy",
           abs(t1 - 52.0) < 1e-9 and abs(t5 - 56.0) < 1e-9 and SL.tpr_at(np.where(called, s + 1000, s), y, 0.01) == m["tpr1"]
-          and all(abs(m[k] - v) < 1e-9 for k, v in want.items()), f"TPR@1% {t1:.4f}, TPR@5% {t5:.4f}; with calls {m}")
+          and all(abs(m[k] - v) < 1e-9 for k, v in want.items()), f"TPR@1% {t1:.4f}, TPR@5% {t5:.4f}. With calls {m}")
     check("4. fewer than 20 texts of a label: NaN", np.isnan(SL.tpr_at(s[:110], y[:110], 0.01)))
 
     repo_csv = HERE.parents[1] / "csv" / "results" / "validation_S.csv"
@@ -144,7 +144,7 @@ def main() -> int:
         t = pd.read_csv(repo_csv)
         good3, bad3 = paper_picks(SL.choose(t))
         check(f"5. {repo_csv.name} of the repository: the picks of the paper", not bad3 and len(good3) >= 5,
-              "; ".join(good3 + bad3))
+              ", ".join(good3 + bad3))
     else:
         print(f"(5. skipped: no {repo_csv})")
     print(f"checks passed: {sum(OK)} of {len(OK)}")

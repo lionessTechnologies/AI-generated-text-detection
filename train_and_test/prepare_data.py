@@ -6,7 +6,7 @@ training and test texts that the other modules read. Needs numpy and pandas only
     python prepare_data.py --raw RAW --out data --order ../csv/per_text/mage_texts.csv.gz
                                                                the same, in the order and hold-out of the paper's runs
 
-Raw files: RAW/<key>/<file>. SOURCES gives the source, size and SHA-256 digest of every file used in the paper; a
+Raw files: RAW/<key>/<file>. SOURCES gives the source, size and SHA-256 digest of every file used in the paper. A
 file that differs is reported, since another version of a dataset gives other texts.
 
     key             dataset          files                                                           role
@@ -19,32 +19,33 @@ file that differs is reported, since another version of a dataset gives other te
 
 The steps of Section III-A (the numbers are those of the paper's data):
 
- 1. Loading (load_<key>, clean). One row per text, label 1 = AI, 0 = Human; white space at both ends removed, empty
-    texts dropped. MAGE: its train, valid and test splits as one dataset (MAGE itself marks a human text with 1); the
-    model of a MAGE text is its src (domain, setting and generator). GPT-wiki-intro: the Wikipedia introduction and
-    the GPT-3 Curie introduction of every topic. HC3: the human and ChatGPT answers of its five domains, with the
-    spacing of the Penn Treebank tokenization ("do n't", "books .") undone by fixed rules (detokenize_ptb). IDMGSP:
-    classifier_input, ood_gpt3 and ood_real; every section of a paper is one text. M4GT-Bench: labels 0 and 1. RAID:
-    the rows without an attack. The rows keep the order of the raw files, on which the random draw depends.
- 2. Hybrid texts (hybrid_step; MAGE only). 243,216 of the 281,824 MAGE AI texts continue a human-written opening
+ 1. Loading (load_<key>, clean). One row per text, label 1 = AI, 0 = Human. White space at both ends is removed and
+    empty texts are dropped. MAGE: its train, valid and test splits as one dataset (MAGE itself marks a human text
+    with 1). The model of a MAGE text is its src (domain, setting and generator). GPT-wiki-intro: the Wikipedia
+    introduction and the GPT-3 Curie introduction of every topic. HC3: the human and ChatGPT answers of its five
+    domains, with the spacing of the Penn Treebank tokenization ("do n't", "books .") undone by fixed rules
+    (detokenize_ptb). IDMGSP: classifier_input, ood_gpt3 and ood_real, with every section of a paper as one text.
+    M4GT-Bench: labels 0 and 1. RAID: the rows without an attack. The rows keep the order of the raw files, on which
+    the random draw depends.
+ 2. Hybrid texts (hybrid_step, MAGE only). 243,216 of the 281,824 MAGE AI texts continue a human-written opening
     (setting "continuation" in their src).
       The cut (cut_opening gives the details): the opening covers the first PROMPT_WORDS = 30 whitespace words of the
       text, or more when the text shares a longer prefix with a MAGE Human text that begins with the same twelve
-      words; the text after the end of the sentence that holds the end of the opening is kept (cut_text). 59,582 texts
+      words. The text after the end of the sentence that holds the end of the opening is kept (cut_text). 59,582 texts
       with nothing left are dropped.
       The ten-word check (ten_word_hits): an AI text that still shares a run of ten words (word tokens in lower case)
       with a MAGE Human text of its domain is dropped: 9,273 texts, 622 of them not continuation texts. 174,983 cut
       texts stay.
       The last check, of the balanced texts: step 5.
- 3. Length filter. Texts longer than MAX_BYTES = 4,999 bytes (UTF-8) are removed; the others stay whole.
+ 3. Length filter. Texts longer than MAX_BYTES = 4,999 bytes (UTF-8) are removed, and the others stay whole.
  4. Deduplication (deduplicate). A text is identified by the SHA-256 digest of its canonical form (canonical, digest:
     Unicode NFC, every run of white space one space, no white space at either end). Of the copies of a text the first
     stays, in the dataset order DEDUP_ORDER (M4GT-Bench, HC3, IDMGSP, RAID, MAGE, GPT-wiki-intro) and then in the
-    order of the rows; every copy of a text found with both labels is removed.
+    order of the rows. Every copy of a text found with both labels is removed.
  5. Balancing (MAGE). In every 1,000-byte window (n_bytes // 1000) the larger class is cut at random to the size of
     the smaller one (random_draw): 293,818 texts. numpy's default_rng gives every text of a part of the draw a uniform
     number, in the order of the part's rows (datasets in the listed order, then rows), and in every (dataset, window,
-    label) the texts with the smallest numbers stay; part 1 is M4GT-Bench (seed SEED = 42), part 2 HC3, IDMGSP, RAID,
+    label) the texts with the smallest numbers stay. Part 1 is M4GT-Bench (seed SEED = 42), part 2 HC3, IDMGSP, RAID,
     MAGE and GPT-wiki-intro (seed 43). The last check (short_pieces) then removes the AI texts that are short
     pieces of MAGE Human texts (254: 5 to 9 words found whole in a Human text of their domain, or 5 to 11 words equal
     to the first words of a Human text) or have no word character (18), each with one Human text (pair_partners):
@@ -53,8 +54,8 @@ The steps of Section III-A (the numbers are those of the paper's data):
     1,062,979 texts of test set (b), 70.4% of them AI.
  7. Matching by length (match_by_length). In every dataset and at every length in bytes, the larger class is cut to
     the size of the smaller one and keeps its texts with the smallest digests. MAGE: the training set, 244,062 texts.
-    Test datasets: test set (a), 325,766 texts; the larger class keeps first the 378,806 texts of an earlier random
-    draw (the draw of step 5 on the test datasets, the leave-out rule, the windows balanced again by digest).
+    Test datasets: test set (a), 325,766 texts. Here the larger class keeps first the 378,806 texts of an earlier
+    random draw (the draw of step 5 on the test datasets, the leave-out rule, the windows balanced again by digest).
 
 The test sets were fixed before step 2 was added: their deduplication and the earlier draw use the MAGE texts as
 loaded, and a MAGE text that equals a text of test set (b) after step 2 leaves MAGE before its deduplication (95
@@ -62,25 +63,26 @@ Human texts, which the deduplication removes anyway, and 10 cut texts).
 
 The hold-out of the fine-tuned classifiers (holdout_mask) is 5% of every cell (label, min(n_bytes // 1000, 4)) of the
 293,818 balanced texts, drawn by default_rng([20261120, label, tier]) over the order of the runs, less the texts of the
-last check: 14,654 texts; the classifiers learn from the other 278,620. The Human text that leaves with an AI text of
-the last check has, if one is left, the same role (train or validation); in the training set it has the same length,
-outside it the same window; of the candidates, the one with the largest digest leaves. The order of the runs cannot be
-rebuilt from the raw files: --order gives it (a list of digests, or a CSV file with text_sha256 and role, such as
-csv/per_text/mage_texts.csv.gz), and its role column is the hold-out. The 544 texts of the last check are not in that
-list; the 38 of them that were in the hold-out are LAST_CHECK_HOLDOUT. Without --order the rows follow the raw files
-and the hold-out is drawn over that order, so it is not the paper's (14,664 texts instead of 14,654).
+last check: 14,654 texts. The classifiers learn from the other 278,620. The Human text that leaves with an AI text of
+the last check has, if one is left, the same role (train or validation). In the training set it has the same length,
+and outside the training set the same window. Of the candidates, the one with the largest digest leaves. The order of
+the runs cannot be rebuilt from the raw files: --order gives it (a list of digests, or a CSV file with text_sha256 and
+role, such as csv/per_text/mage_texts.csv.gz), and its role column is the hold-out. The 544 texts of the last check are
+not in that list. The 38 of them that were in the hold-out are LAST_CHECK_HOLDOUT. Without --order the rows follow the
+raw files and the hold-out is drawn over that order, so it is not the paper's (14,664 texts instead of 14,654).
 
 Outputs (in OUT):
   mage.csv    the 293,274 balanced MAGE texts: text_sha256, label, n_bytes, in_training_set (1 for the 244,062 of the
-              training set), role (train, or validation for the hold-out: the paper's 14,654 with --order), text;
-              rows in the order of --order (the rows of the training set in it are its fit order), or of the raw files
+              training set), role (train, or validation for the hold-out: the paper's 14,654 with --order), text. The
+              rows follow --order (the rows of the training set in it are its fit order), or the raw files.
   test.csv    the 1,062,979 texts of test set (b): text_sha256, dataset, label, n_bytes, in_a (1 for the 325,766 of
-              test set (a)), text; datasets in the order of TEST_KEYS, rows in the order of the raw files
-  counts.csv  AI and Human texts of every dataset at every stage (dataset, stage, ai, human, total). Stages: loaded;
-              MAGE: continuation, nothing_left, ten_words (ten_words_not_continuation), cut, hybrid_free, test_copies;
-              length_filter, dedup; test datasets: leave_out (test set (b)), earlier_draw; MAGE: balanced, last_check
-              (last_check_short_piece, last_check_no_word), pool, validation (the hold-out); matched (the training set,
-              test set (a))
+              test set (a)), text. The datasets follow the order of TEST_KEYS, and the rows follow the raw files.
+  counts.csv  AI and Human texts of every dataset at every stage (dataset, stage, ai, human, total). Stages of every
+              dataset: loaded, length_filter, dedup, matched (the training set, test set (a)). MAGE also has
+              continuation, nothing_left, ten_words (ten_words_not_continuation), cut, hybrid_free and test_copies
+              before length_filter, and balanced, last_check (last_check_short_piece, last_check_no_word), pool and
+              validation (the hold-out) after dedup. The test datasets also have leave_out (test set (b)) and
+              earlier_draw after dedup.
 Read the files with pandas.read_csv(path, keep_default_na=False), so that a text such as "NA" stays a text.
 """
 from __future__ import annotations
@@ -178,7 +180,7 @@ SOURCES = {
 
 def download(raw, keys=tuple(SOURCES), log=print) -> None:
     """Fetches the raw files of the datasets ``keys`` from their sources into raw/<key>/. A file that is already
-    there is kept; a file is written as <name>.part and renamed when it is complete."""
+    there is kept. A new file is written as <name>.part and renamed when it is complete."""
     import urllib.request
 
     for key in keys:
@@ -247,8 +249,8 @@ def word_tokens(text: str) -> list:
 
 
 def opening_key(text: str):
-    """The first OPENING_WORDS words of a text (runs of word characters, in lower case) as an 8-byte key; None for a
-    text with fewer words. An AI text is compared with the Human texts of the same key only."""
+    """The first OPENING_WORDS words of a text (runs of word characters, in lower case) as an 8-byte key, or None for
+    a text with fewer words. An AI text is compared with the Human texts of the same key only."""
     words = _WORD.findall(text.lower())
     if len(words) < OPENING_WORDS:
         return None
@@ -307,7 +309,7 @@ def _csv_member(zf: zipfile.ZipFile, basename: str | None = None) -> str:
 
 
 def _jsonl(path: Path, batch: int = 10_000):
-    """The records of a JSON Lines file in blocks of ``batch`` (empty lines skipped); the size of a block changes the
+    """The records of a JSON Lines file in blocks of ``batch`` (empty lines skipped). The size of a block changes the
     memory needed, not the order of the rows."""
     rows = []
     with open(path, encoding="utf-8") as fh:
@@ -323,8 +325,8 @@ def _jsonl(path: Path, batch: int = 10_000):
 
 
 def load_mage(folder: Path):
-    """MAGE: train.csv, valid.csv and test.csv, in this order; the rows with label 0 (machine) or 1 (human). The model
-    of a text is its src, such as yelp_human or hswag_machine_topical_gpt-3.5-trubo."""
+    """MAGE: the rows of train.csv, valid.csv and test.csv (in this order) with label 0 (machine) or 1 (human). The
+    model of a text is its src, such as yelp_human or hswag_machine_topical_gpt-3.5-trubo."""
     for split in ("train", "valid", "test"):
         for chunk in pd.read_csv(Path(folder) / f"{split}.csv", usecols=["text", "label", "src"], dtype=str,
                                  keep_default_na=False, chunksize=100_000, encoding="utf-8-sig"):
@@ -351,8 +353,8 @@ HC3_DOMAINS = ("reddit_eli5", "open_qa", "wiki_csai", "medicine", "finance")
 
 
 def load_hc3(folder: Path):
-    """HC3: the five domains in this order; of every question, its human answers, then its ChatGPT answers; every
-    answer detokenized (detokenize_ptb)."""
+    """HC3: the five domains in this order. Every question gives its human answers, then its ChatGPT answers, and
+    every answer is detokenized (detokenize_ptb)."""
     for domain in HC3_DOMAINS:
         text, label = [], []
         with open(Path(folder) / f"{domain}.jsonl", encoding="utf-8") as fh:
@@ -376,8 +378,8 @@ IDMGSP_SECTIONS = ("abstract", "introduction", "conclusion")
 
 
 def load_idmgsp(folder: Path):
-    """IDMGSP: classifier_input (train, test), ood_gpt3 (train, test) and ood_real (test); of every file, the
-    abstracts, then the introductions, then the conclusions. ood_gpt3 holds AI papers, ood_real Human papers;
+    """IDMGSP: classifier_input (train, test), ood_gpt3 (train, test) and ood_real (test). Every file gives the
+    abstracts, then the introductions, then the conclusions. ood_gpt3 holds AI papers and ood_real Human papers, while
     classifier_input gives the label and the generator (src) of every paper."""
     for config, splits in IDMGSP_PARTS:
         with zipfile.ZipFile(Path(folder) / f"{config}.zip") as zf:
@@ -411,7 +413,7 @@ def load_m4gt(folder: Path):
 
 
 def load_raid(folder: Path):
-    """RAID: the rows of train_none.csv without an attack (attack "none"); model "human" marks a Human text."""
+    """RAID: the rows of train_none.csv without an attack (attack "none"). The model "human" marks a Human text."""
     for chunk in pd.read_csv(Path(folder) / "train_none.csv", usecols=["model", "attack", "generation"], dtype=str,
                              keep_default_na=False, chunksize=100_000):
         chunk = chunk[chunk["attack"].isin(["none", ""])]
@@ -433,7 +435,7 @@ def clean(chunk: pd.DataFrame) -> pd.DataFrame:
 
 
 def iter_texts(raw, key):
-    """(row, block of cleaned rows) for dataset ``key``; row is the position of the block's first text among the
+    """(row, block of cleaned rows) for dataset ``key``, where row is the position of the block's first text among the
     loaded texts of the dataset."""
     row = 0
     for chunk in LOADERS[key](Path(raw) / key):
@@ -509,7 +511,7 @@ def cut_text(s: str, words: int):
 
 def aligned_reach(human_words, ai_words, n_prompt: int, max_offset: int = 5) -> int:
     """The index in ``ai_words`` of the last word aligned with one of the first ``n_prompt`` of ``human_words``
-    (difflib matching blocks at most ``max_offset`` words off the diagonal); -1 when none is aligned."""
+    (difflib matching blocks at most ``max_offset`` words off the diagonal), or -1 when none is aligned."""
     reach = -1
     for a, b, size in difflib.SequenceMatcher(None, human_words, ai_words, autojunk=False).get_matching_blocks():
         if size == 0 or a >= n_prompt or abs(b - a) > max_offset:
@@ -521,8 +523,8 @@ def aligned_reach(human_words, ai_words, n_prompt: int, max_offset: int = 5) -> 
 def cut_opening(s: str, humans: dict):
     """The cut of a MAGE continuation text (step 2) on its stripped text s: the position in s where the kept text
     begins, or None when nothing is left. ``humans`` maps an opening_key to the canonical forms of the MAGE Human
-    texts with that key, in the order of the rows; the first of those with the longest common prefix is the source.
-    The opening covers the first PROMPT_WORDS whitespace words, or the words of that prefix if more, or, when the text
+    texts with that key, in the order of the rows. The first of them with the longest common prefix is the source. The
+    opening covers the first PROMPT_WORDS whitespace words, or the words of that prefix if more, or, when the text
     does not begin with the source's first PROMPT_WORDS words, up to the last word aligned with them (aligned_reach).
     The cut follows the end of the sentence that holds the end of the opening (cut_text). While the kept text begins
     with the opening of a Human text (the same key and a common prefix), it is cut again after that prefix."""
@@ -555,8 +557,8 @@ def cut_opening(s: str, humans: dict):
     return at
 
 
-# The ten-word check hashes every run of SHARED_WORDS words to 64 bits, salted with the MAGE domain of its text (the
-# constants of the paper's runs; two different runs have the same hash with a probability of 2^-64).
+# The ten-word check hashes every run of SHARED_WORDS words to 64 bits, salted with the MAGE domain of its text. The
+# constants are those of the paper's runs. Two different runs of words have the same hash with a probability of 2^-64.
 _RUN_K = np.array([0x579E7ED959ECBAE3, 0x1AB14F5783EB7FF3, 0xAD98F55BDB3B486F, 0x1422A5DEC5A97B3F,
                    0x62A878BA8197C863, 0x76BE3D922198CCD7, 0x4932B45DECC61145, 0xCA3DE75812E2E06F,
                    0xB39C320F9C79E139, 0xC3E4B25E8592D2E5], dtype=np.uint64)
@@ -594,8 +596,8 @@ def _mix(x: np.ndarray) -> np.ndarray:
 
 
 def run_hashes(hashes, salts):
-    """The salted hashes of every run of SHARED_WORDS words that lies inside one text of a batch. ``hashes``: the
-    word hashes of every text; ``salts``: the domain salt of every text. Returns (run hashes, index of the text)."""
+    """The salted hashes of every run of SHARED_WORDS words that lies inside one text of a batch. ``hashes`` holds the
+    word hashes of every text and ``salts`` the domain salt of every text. Returns (run hashes, index of the text)."""
     lens = np.fromiter((len(h) for h in hashes), dtype=np.int64, count=len(hashes))
     k, n = SHARED_WORDS, int(lens.sum())
     if n < k:
@@ -626,8 +628,8 @@ def ten_word_hits(hashes, salts, human_runs: np.ndarray) -> np.ndarray:
 def short_pieces(candidates, human, human_domain) -> set:
     """The last check of step 5 on the AI texts ``candidates`` ((index, domain, word tokens) of texts of 5 to 11 words):
     the indices of those whose words are found whole, as consecutive words, in a MAGE Human text of their domain (5 to
-    9 words), or are the first words of a MAGE Human text (5 to 11 words). ``human``: the canonical forms of the
-    MAGE Human texts; ``human_domain``: their domains."""
+    9 words), or are the first words of a MAGE Human text (5 to 11 words). ``human`` holds the canonical forms of the
+    MAGE Human texts and ``human_domain`` their domains."""
     lo, hi_inside, hi_first = SHORT_PIECE
     first, inside, starts = {}, {}, {}
     for idx, dom, toks in candidates:
@@ -656,10 +658,10 @@ def short_pieces(candidates, human, human_domain) -> set:
 
 def hybrid_step(raw, log=print):
     """Steps 1 and 2 for MAGE. Returns (meta, hybrid). meta: one row per loaded MAGE text as scan gives it (the texts
-    before step 2). hybrid: the same rows with domain, setting, status (human; kept, an AI text that is not a
-    continuation text; cut; nothing_left; ten_words), cut_at (the position in the loaded text where the text of step
-    2 begins; -1 for a dropped text), n_bytes and text_sha256 of that text, and last (no_word or short_piece: the AI
-    texts that the last check of step 5 removes if they are balanced texts). No text is kept."""
+    before step 2). hybrid: the same rows with domain, setting, status (human, kept (an AI text that is not a
+    continuation text), cut, nothing_left or ten_words), cut_at (the position in the loaded text where the text of
+    step 2 begins, or -1 for a dropped text), n_bytes and text_sha256 of that text, and last (no_word or short_piece:
+    the AI texts that the last check of step 5 removes if they are balanced texts). No text is kept."""
     # the MAGE Human texts: their canonical forms (by opening key) and the hashes of their runs of ten words
     human, human_domain, by_key, runs, batch, salts, salt_of = [], [], {}, [], [], [], {}
     for _, chunk in iter_texts(raw, TRAIN_KEY):
@@ -759,8 +761,8 @@ def hybrid_step(raw, log=print):
     st = hybrid["status"]
     log(f"MAGE step 2: {int((hybrid['setting'] == 'continuation').sum()):,} continuation texts, "
         f"{int((st == 'nothing_left').sum()):,} with nothing left, {int((st == 'ten_words').sum()):,} dropped by the "
-        f"ten-word check, {int((st == 'cut').sum()):,} cut texts kept; {int(st.isin(('kept', 'cut')).sum()):,} AI and "
-        f"{int((st == 'human').sum()):,} Human texts left")
+        f"ten-word check, {int((st == 'cut').sum()):,} cut texts kept. {int(st.isin(('kept', 'cut')).sum()):,} AI "
+        f"and {int((st == 'human').sum()):,} Human texts are left")
     meta = pd.DataFrame({"dataset": TRAIN_KEY, "row": hybrid["row"], "label": hybrid["label"],
                          "n_bytes": hybrid["n_bytes0"], "text_sha256": hybrid["sha0"], "model": hybrid["src"]})
     hybrid = hybrid.drop(columns=["n_bytes0", "sha0"])
@@ -782,7 +784,7 @@ def _codes(datasets, order) -> np.ndarray:
 
 def deduplicate(frame: pd.DataFrame, order=DEDUP_ORDER) -> np.ndarray:
     """Step 4: True for the texts that stay. Of the texts with the same digest the first stays (datasets in
-    ``order``, then rows); every copy of a digest that occurs with both labels is removed."""
+    ``order``, then rows). Every copy of a digest that occurs with both labels is removed."""
     code = _codes(frame["dataset"].to_numpy(dtype=object), order)
     if (code < 0).any():
         raise ValueError("a dataset is missing from the order of the deduplication")
@@ -799,7 +801,7 @@ def deduplicate(frame: pd.DataFrame, order=DEDUP_ORDER) -> np.ndarray:
 # ------------------------------------------------------------------------------- balancing and matching
 def _balance(frame: pd.DataFrame, key, priority=None) -> np.ndarray:
     """True for the texts that stay when, in every (dataset, key) cell, both classes are cut to the size of the
-    smaller one; the texts of the larger class stay in this order: those of ``priority`` (a boolean array) first,
+    smaller one. The texts of the larger class stay in this order: those of ``priority`` (a boolean array) first,
     then the smallest digests."""
     n = len(frame)
     first = np.zeros(n, dtype=bool) if priority is None else np.asarray(priority, dtype=bool)
@@ -822,14 +824,14 @@ def balance_windows(frame: pd.DataFrame, priority=None, width: int = WINDOW) -> 
 
 
 def match_by_length(frame: pd.DataFrame, priority=None) -> np.ndarray:
-    """Step 7: as many Human as AI texts at every length in bytes of every dataset; the larger class keeps the texts
+    """Step 7: as many Human as AI texts at every length in bytes of every dataset. The larger class keeps the texts
     of ``priority`` first, then those with the smallest digests."""
     return _balance(frame, frame["n_bytes"].to_numpy(), priority)
 
 
 def random_balance(frame: pd.DataFrame, seed: int, datasets, width: int = WINDOW):
     """One part of the random draw of step 5, over the texts of ``datasets``: numpy's default_rng(seed) gives every
-    text a uniform number in the order of the part's rows (datasets in the order of ``datasets``, then rows); in every
+    text a uniform number in the order of the part's rows (datasets in the order of ``datasets``, then rows). In every
     (dataset, window, label) the texts are ranked by their numbers and, in every (dataset, window), both classes keep
     the first texts, as many as the smaller class has. Returns (kept, rank), rank -1 outside the part."""
     code = _codes(frame["dataset"].to_numpy(dtype=object), datasets)
@@ -876,9 +878,9 @@ def is_scigen(frame: pd.DataFrame) -> np.ndarray:
 def pair_partners(mage: pd.DataFrame, drop) -> np.ndarray:
     """The Human texts that leave with the AI texts of ``drop`` in the last check of step 5, one each, the AI texts
     taken in the order of the rows: for an AI text of the training set (in_training_set 1), a Human text of the
-    training set of the same length in bytes; for another AI text, a Human text outside the training set in the same
-    1,000-byte window; among those left, the texts of the AI text's role first, and of these the one with the largest
-    digest. Returns a boolean mask of the Human texts."""
+    training set of the same length in bytes, and for another AI text, a Human text outside the training set in the
+    same 1,000-byte window. Among the candidates left, those of the AI text's role come first, and of these the one
+    with the largest digest. Returns a boolean mask of the Human texts."""
     nb = mage["n_bytes"].to_numpy()
     in_c = mage["in_training_set"].to_numpy() == 1
     role = mage["role"].to_numpy(dtype=object)
@@ -906,7 +908,7 @@ def pair_partners(mage: pd.DataFrame, drop) -> np.ndarray:
 def holdout_mask(labels, sizes, share: float = HOLDOUT_SHARE, seed: int = HOLDOUT_SEED) -> np.ndarray:
     """The hold-out of the fine-tuned classifiers: True for the validation texts. In every cell (label, tier =
     min(n_bytes // 1000, 4)), round(share x cell size) texts (ties to even) are drawn without replacement by
-    numpy's default_rng([seed, label, tier]); positions are those of the arrays."""
+    numpy's default_rng([seed, label, tier]). The positions are those of the arrays."""
     labels = np.asarray(labels).astype(np.int64)
     tiers = np.minimum(np.asarray(sizes).astype(np.int64) // 1000, 4)
     out = np.zeros(len(labels), dtype=bool)
@@ -944,7 +946,7 @@ def counts(frame: pd.DataFrame, stage: str, keys) -> list:
 
 
 def _put_in_order(frame: pd.DataFrame, order) -> pd.DataFrame:
-    """The rows of ``frame`` in the order of the digests ``order``; the others after them, in their own order."""
+    """The rows of ``frame`` in the order of the digests ``order``, and the others after them, in their own order."""
     position = {h: i for i, h in enumerate(order)}
     at = np.array([position.get(h, np.nan) for h in frame["text_sha256"]], dtype=float)
     missing = np.isnan(at)
@@ -953,12 +955,12 @@ def _put_in_order(frame: pd.DataFrame, order) -> pd.DataFrame:
 
 
 def select(meta: pd.DataFrame, hybrid: pd.DataFrame, order=None, roles: dict | None = None, log=print) -> dict:
-    """Steps 3 to 7. ``meta``: one row per loaded text of the six datasets (MAGE before step 2); ``hybrid``: step 2
-    (hybrid_step). ``order``: digests, the order of the MAGE rows; ``roles``: {digest: role} of the hold-out (the role
-    column of the --order list). Returns {"mage": the 293,274 MAGE texts with cut_at, in_training_set and role, in the
-    order of the rows of mage.csv; "test": the 1,062,979 texts of test set (b) with in_a; "counts": the stage counts;
-    "balanced": the 293,818 balanced MAGE texts before the last check, with last, in_training_set, role and left
-    (the texts of the last check)}."""
+    """Steps 3 to 7. ``meta`` has one row per loaded text of the six datasets (MAGE before step 2), and ``hybrid`` is
+    the output of step 2 (hybrid_step). ``order`` holds digests that give the order of the MAGE rows, and ``roles`` is
+    {digest: role} of the hold-out (the role column of the --order list). Returns a dictionary with "mage" (the
+    293,274 MAGE texts with cut_at, in_training_set and role, in the order of the rows of mage.csv), "test" (the
+    1,062,979 texts of test set (b) with in_a), "counts" (the stage counts) and "balanced" (the 293,818 balanced MAGE
+    texts before the last check, with last, in_training_set, role and left (the texts of the last check))."""
     keys = (TRAIN_KEY,) + TEST_KEYS
     stages = counts(meta, "loaded", keys)
     st, cont = hybrid["status"], (hybrid["setting"] == "continuation").to_numpy()
@@ -990,8 +992,8 @@ def select(meta: pd.DataFrame, hybrid: pd.DataFrame, order=None, roles: dict | N
     test["in_a"] = match_by_length(test, first).astype(np.int8)                               # step 7: test set (a)
     stages += counts(test[test["in_a"] == 1], "matched", TEST_KEYS)
     test = test[["dataset", "row", "label", "n_bytes", "text_sha256", "in_a"]]
-    log(f"test set (b): {len(test):,} texts ({test['label'].mean():.1%} AI); test set (a): "
-        f"{int(test['in_a'].sum()):,}; earlier draw: {len(earlier):,}")
+    log(f"test set (b): {len(test):,} texts ({test['label'].mean():.1%} AI), test set (a): "
+        f"{int(test['in_a'].sum()):,} texts, earlier draw: {len(earlier):,}")
     del frame, earlier, kept, is_test, first
 
     # MAGE after step 2, without the texts of test set (b)
@@ -1007,8 +1009,8 @@ def select(meta: pd.DataFrame, hybrid: pd.DataFrame, order=None, roles: dict | N
     frame = frame[deduplicate(frame)].reset_index(drop=True)                                    # step 4
     stages += counts(frame, "dedup", (TRAIN_KEY,))
     same = all(set(frame.loc[frame["dataset"] == k, "text_sha256"]) == v for k, v in before_mage.items())
-    log(f"MAGE: {int((frame['dataset'] == TRAIN_KEY).sum()):,} texts after the deduplication; HC3, IDMGSP and RAID "
-        f"before MAGE in part 2 of the draw {'as' if same else 'NOT as'} in the draw of the test sets")
+    log(f"MAGE: {int((frame['dataset'] == TRAIN_KEY).sum()):,} texts after the deduplication. HC3, IDMGSP and RAID, "
+        f"before MAGE in part 2 of the draw, are {'as' if same else 'NOT as'} in the draw of the test sets")
     kept, _ = random_draw(frame)                                                                # step 5
     bal = frame[kept & (frame["dataset"] == TRAIN_KEY).to_numpy()].reset_index(drop=True)
     del frame, kept
@@ -1076,7 +1078,7 @@ def write_texts(raw, path, selection: pd.DataFrame, columns, keys, keep_order: b
                 texts = [t[int(c):] for t, c in zip(texts, part["cut_at"])]
             part["text"] = list(texts)
             if [digest(t) for t in part["text"]] != part["text_sha256"].tolist():
-                raise RuntimeError(f"{key}: a text differs from the one scanned; were the raw files changed?")
+                raise RuntimeError(f"{key}: a text differs from the one scanned. Were the raw files changed?")
             part["dataset"] = NAMES[key]
             yield part
 
@@ -1096,7 +1098,7 @@ def write_texts(raw, path, selection: pd.DataFrame, columns, keys, keep_order: b
 
 
 def prepare(raw, out, order_file=None, check: bool = True, log=print) -> dict:
-    """Steps 1 to 7 from the raw files in ``raw``; writes mage.csv, test.csv and counts.csv into ``out``. With
+    """Steps 1 to 7 from the raw files in ``raw``. Writes mage.csv, test.csv and counts.csv into ``out``. With
     ``order_file`` (read_list), mage.csv follows its order and its role column, if it has one, is the hold-out.
     Returns the output of select, with the output of hybrid_step as "hybrid"."""
     raw, out = Path(raw), Path(out)

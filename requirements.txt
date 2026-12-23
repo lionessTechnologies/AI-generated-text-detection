@@ -13,6 +13,8 @@ pandas
 # zero_shot_pair.py, finetuning.py with gpttrace.py, deberta.py, lora_classifier.py) and their tests
 torch
 transformers
+safetensors
+tokenizers
 # the tokenizer of DeBERTa-v3-large (methods/deberta.py)
 sentencepiece
 protobuf

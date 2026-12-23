@@ -1,19 +1,19 @@
-"""Checks of methods/ours.py on synthetic values (no stored file, no language model; about a minute on a CPU).
+"""Checks of methods/ours.py on synthetic values (no stored file, no language model, about a minute on a CPU).
 
     python train_and_test/tests/test_ours.py
 
-  1. the draws: K Human and K AI texts of every window in each sample, the two samples disjoint, the same draws for
-     the same seed;
-  2. fit(): the model holds the automaton and 10 refits of each form; the pair of the method is fitted without the
-     texts that the automaton calls (at either node of their branch); decisions() repeats the fitted classifiers;
-  3. the decision: the texts that the automaton calls are AI; either node of a branch may call a text; the model file
-     (JSON) gives the same decisions;
+  1. The draws: K Human and K AI texts of every window in each sample, the two samples disjoint, the same draws for
+     the same seed.
+  2. fit(): the model holds the automaton and 10 refits of each form, the pair of the method is fitted without the
+     texts that the automaton calls (at either node of their branch), and decisions() repeats the fitted classifiers.
+  3. The decision: the texts that the automaton calls are AI, either node of a branch may call a text, and the model
+     file (JSON) gives the same decisions.
   4. scan(): every window from the widest down, K on its grid from 10, the chosen cell the best one as printed, and
-     scan with workers in processes = scan in this process;
+     scan with workers in processes = scan in this process.
   5. validation(): its accuracy is the scan's for that cell, its other measures follow their definitions on the texts
-     not drawn, and S = (TPR@FPR=1% + TPR@FPR=5% + balanced accuracy) / 3;
-  6. the command line: the training rows it reads (in_training_set = 1, else role = train); fit, score and scan on a
-     CSV of synthetic values.
+     not drawn, and S = (TPR@FPR=1% + TPR@FPR=5% + balanced accuracy) / 3.
+  6. The command line: the training rows it reads (in_training_set = 1, else role = train), and fit, score and scan on
+     a CSV of synthetic values.
 """
 import json
 import subprocess
@@ -85,7 +85,7 @@ def main() -> int:
     draws = [ours.samples(win, y, K, 42 + 7919 * (r + 1)) for r in range(10)]
     ok &= all(m["n_fit"] == int((~calls[a]).sum() + (~calls[b]).sum()) for m, (a, b) in zip(model["refits"]["irc"], draws))
     ok &= all(m["n_fit"] == len(a) + len(b) for m, (a, b) in zip(model["refits"]["noirc"], draws))
-    check("fit: 10 refits of each form; the pair of the method fitted without the texts that the automaton calls", ok,
+    check("fit: 10 refits of each form, the pair of the method fitted without the texts that the automaton calls", ok,
           f"the automaton calls {int(calls.sum())} training texts")
     a, b = draws[0]
     a, b = a[~calls[a]], b[~calls[b]]
@@ -114,7 +114,7 @@ def main() -> int:
     best = frame.loc[frame.groupby("W")["accuracy"].idxmax()]
     shown = best["accuracy"].map(lambda v: float(f"{v:.2f}"))
     want = best[shown == shown.max()].sort_values("W").iloc[0]
-    check("scan: K from 10 on the grid of every window; the chosen cell is the best as printed (the narrower window "
+    check("scan: K from 10 on the grid of every window, the chosen cell the best as printed (the narrower window "
           "of equal ones)", frame.groupby("W")["K"].min().eq(10).all() and (chosen["W"], chosen["K"]) == (want["W"], want["K"]),
           f"chosen W {chosen['W']}, K {chosen['K']}")
     check("scan: in worker processes = in this process", frame.equals(frame2) and chosen == chosen2)
@@ -135,8 +135,8 @@ def main() -> int:
     d = ours.Logistic2(pair[both], y[both]).decision(pair)[rest]
     first = select_llm.measures(d, y[rest], d > 0, calls_train[rest])
     p = calls_train[rest] | (d > 0)
-    check("validation: the accuracy is the scan's for the cell; S is the mean of TPR@1%, TPR@5% and the balanced "
-          "accuracy; the first draw's measures by hand",
+    check("validation: the accuracy is the scan's for the cell, S is the mean of TPR@1%, TPR@5% and the balanced "
+          "accuracy, and the first draw's measures equal those by hand",
           abs(v["accuracy"] - float(cell["accuracy"].iloc[0])) < 1e-9 and v["n_val"] == int(cell["n_val"].iloc[0])
           and v["S"] == (v["tpr1"] + v["tpr5"] + v["balanced_accuracy"]) / 3.0
           and first["fpr"] == 100.0 * p[y[rest] == 0].mean() and first["balanced_accuracy"] == 100 - (first["fpr"] + first["fnr"]) / 2,

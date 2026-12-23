@@ -6,7 +6,7 @@ and the code are in finetuning.py. Its tokenizer needs the packages sentencepiec
     python methods/deberta.py score --detector detectors/deberta-v3-large --texts data/test.csv --out out/deberta-v3-large_test.csv
     python methods/deberta.py score --detector detectors/deberta-v3-large --texts data/mage.csv --role validation --out out/deberta-v3-large_validation.csv
 
-The score of a text is logit(AI) - logit(Human); evaluate.py fits the threshold on the validation hold-out.
+The score of a text is logit(AI) - logit(Human), and evaluate.py fits the threshold on the validation hold-out.
 """
 import sys
 from pathlib import Path

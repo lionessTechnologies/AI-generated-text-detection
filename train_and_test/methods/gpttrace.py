@@ -1,13 +1,13 @@
 """GPTTrace-1B: the Ettin encoder of 1B parameters (jhu-clsp/ettin-encoder-1b) fine-tuned on MAGE in the manner of the
 GPTTrace detector. The released GPTTrace weights are not used: their training data include RAID, one of the test
 datasets. The recipe (float32, 3 epochs, peak learning rate 5e-5, texts of up to 2,048 tokens, early stopping on the
-5% validation hold-out) and the code are in finetuning.py; --size 150m gives GPTTrace-150M.
+5% validation hold-out) and the code are in finetuning.py. The option --size 150m gives GPTTrace-150M.
 
     python methods/gpttrace.py train --train data/mage.csv --out detectors/gpttrace-1b
     python methods/gpttrace.py score --detector detectors/gpttrace-1b --texts data/test.csv --out out/gpttrace-1b_test.csv
     python methods/gpttrace.py score --detector detectors/gpttrace-1b --texts data/mage.csv --role validation --out out/gpttrace-1b_validation.csv
 
-The score of a text is logit(AI) - logit(Human); evaluate.py fits the threshold on the validation hold-out.
+The score of a text is logit(AI) - logit(Human), and evaluate.py fits the threshold on the validation hold-out.
 """
 import sys
 from pathlib import Path

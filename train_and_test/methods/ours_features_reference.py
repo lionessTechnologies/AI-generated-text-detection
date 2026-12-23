@@ -1,5 +1,5 @@
 """The plain implementation of the values of ours_features.py, operation by operation as their definitions read
-(see the first lines of ours_features.py); it is used to check the faster implementation of that module.
+(see the first lines of ours_features.py). It is used to check the faster implementation of that module.
 
 ReferenceFeatures reads the text once with the transformer and applies the output layer to its last hidden states in
 blocks of 256 positions (128 for C) in float32. It computes H(a) and EOF(a) at all 101 penalties on the processor
@@ -16,7 +16,7 @@ self-test of the head when the fast class is built).
     from ours_features import OursFeatures
     from ours_features_reference import compare
     feat = OursFeatures("jhu-clsp/ettin-decoder-150m", device="cpu")
-    summary = compare(feat, texts)            # counts and differences only; summary["passed"]
+    summary = compare(feat, texts)            # counts and differences only, with summary["passed"]
 """
 from __future__ import annotations
 
@@ -38,12 +38,12 @@ COLUMNS = ["text_sha256", "n_bytes", "n_tokens", "entropy_bits", "entropy_bits_a
 
 
 def penalise(z, seen, a: float):
-    """The logits z under the repetition penalty a; seen marks the ids that occur at an earlier position."""
+    """The logits z under the repetition penalty a, where seen marks the ids that occur at an earlier position."""
     return torch.where(seen, torch.where(z > 0, z / a, z * a), z)
 
 
 def parabola_minimum(grid, cost) -> tuple[float, float]:
-    """(T*, C*): the vertex of the parabola through the first minimum of the grid and its two neighbours; the grid
+    """(T*, C*): the vertex of the parabola through the first minimum of the grid and its two neighbours, or the grid
     minimum itself when it is an end of the grid or when the three points do not bend upwards."""
     k = int(np.argmin(cost))
     if k == 0 or k == len(cost) - 1:
@@ -99,7 +99,7 @@ class ReferenceFeatures:
 
     @torch.inference_mode()
     def features(self, text: str) -> dict:
-        """The values of one text under the names of COLUMNS (without the hash); nan for a text that has none."""
+        """The values of one text under the names of COLUMNS (without the hash), or nan for a text that has none."""
         n_bytes = len(text.encode("utf-8"))
         tokens = self.token_ids(text)
         if tokens is None:
@@ -109,7 +109,7 @@ class ReferenceFeatures:
         ids = torch.tensor([[self.bos] + tokens], device=dev)
         hidden = decoder(input_ids=ids, use_cache=False).last_hidden_state[0]    # [N+1, d]: row t is for symbol t
 
-        # the N+1 coded symbols; the ids that occur among them; for every position, which of these ids occurred earlier
+        # the N+1 coded symbols, the ids that occur among them, and per position which of these ids occurred earlier
         symbols = np.append(np.asarray(tokens, dtype=np.int64), self.eos)
         uniq, first, target = np.unique(symbols, return_index=True, return_inverse=True)
         seen = torch.from_numpy(first)[None, :] < torch.arange(n + 1)[:, None]
@@ -174,7 +174,7 @@ EXACT_REL, APPROX_BITS_REL, APPROX_T_STAR = 1e-9, 1e-5, 1e-3        # the limits
 
 
 def relative_difference(a: float, b: float) -> float:
-    """|a - b| / max(|a|, |b|); 0 for equal values and for two missing values; inf when only one is a number."""
+    """|a - b| / max(|a|, |b|), but 0 for equal values and for two missing values, and inf when only one is a number."""
     if a == b or (a != a and b != b):
         return 0.0
     d, m = abs(a - b), max(abs(a), abs(b))
@@ -225,12 +225,12 @@ def reference_for(feat) -> tuple:
 
 
 def compare(feat, texts, mode: str | None = None) -> dict:
-    """The values of every text by the fast class feat and by the reference, on the same loaded model; a summary of
-    counts and differences only (no value of a single text): per column the largest relative difference and the number
-    of values that are not bit-identical, the texts whose a* differs, the largest |T* difference|, the failures, and
-    "passed" with the "reasons" when it fails. Mode "exact" fails when a value differs by more than 1e-9 relative;
-    mode "approx" when a code length differs by more than 1e-5 relative or T* by more than 1e-3; both fail when a* or
-    the number of tokens differs, or when a text fails in either implementation."""
+    """The values of every text by the fast class feat and by the reference, on the same loaded model. Returns a
+    summary of counts and differences only (no value of a single text): per column the largest relative difference and
+    the number of values that are not bit-identical, the texts whose a* differs, the largest |T* difference|, the
+    failures, and "passed" with the "reasons" when it fails. Mode "exact" fails when a value differs by more than 1e-9
+    relative, and mode "approx" when a code length differs by more than 1e-5 relative or T* by more than 1e-3. Both
+    fail when a* or the number of tokens differs, or when a text fails in either implementation."""
     mode = mode or feat.mode
     ref, adapted = reference_for(feat)
     s = {"mode": mode, "n": 0, "reference_adapted": adapted, "head": f"{feat.body_name} + {feat.head_name}",

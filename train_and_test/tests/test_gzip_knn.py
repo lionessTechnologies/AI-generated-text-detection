@@ -1,13 +1,13 @@
 """Checks of methods/gzip_knn.py on synthetic texts (two classes that share a vocabulary and have words of their own):
-  1. the lengths of the module (the state of the compressor copied) equal len(gzip.compress(...)) of the joined text,
-     for texts of many sizes;
+  1. The lengths of the module (the state of the compressor copied) equal len(gzip.compress(...)) of the joined text,
+     for texts of many sizes.
   2. nearest() equals a plain exact implementation (fractions, sorted by distance then row), with ties, with a query
-     left out of its own neighbours and with a class smaller than K;
-  3. a whole run from the command line with two workers: every stored neighbour list equals the definition computed
-     apart; a query that is a reference text never has itself as a neighbour; a second run computes only the shard
-     that was removed;
-  4. the vote and the decision value equal a plain k-nearest-neighbour vote with fractions; the method separates the
-     two synthetic classes.
+     left out of its own neighbours and with a class smaller than K.
+  3. A whole run from the command line with two workers: every stored neighbour list equals the definition computed
+     apart, a query that is a reference text never has itself as a neighbour, and a second run computes only the shard
+     that was removed.
+  4. The vote and the decision value equal a plain k-nearest-neighbour vote with fractions, and the method separates
+     the two synthetic classes.
 
     python tests/test_gzip_knn.py
 """
@@ -79,8 +79,8 @@ for q in pool:
     pairs += len(pool)
 single = sum(G.gzip_len(x) != len(gzip.compress(x, 9)) for x in pool)
 check("the lengths equal len(gzip.compress(q + b' ' + r)) and len(gzip.compress(x))", bad == 0 and single == 0,
-      f"{pairs:,} pairs ({bad} differ), {len(pool)} single texts ({single} differ); sizes 0 to 4,999 bytes, with "
-      f"non-ASCII text; zlib {zlib.ZLIB_RUNTIME_VERSION}")
+      f"{pairs:,} pairs ({bad} differ), {len(pool)} single texts ({single} differ), sizes 0 to 4,999 bytes, with "
+      f"non-ASCII text, zlib {zlib.ZLIB_RUNTIME_VERSION}")
 
 # ---------------------------------------------------------------- 2. nearest()
 nrng = np.random.default_rng(7)
@@ -137,9 +137,9 @@ with tempfile.TemporaryDirectory() as tmp:
             bad += not (np.array_equal(res["idx"][j], want[0]) and np.array_equal(res["c12"][j], want[1])
                         and int(res["cq"][j]) == len(gzip.compress(q, 9)))
             own += int(self_ref >= 0 and self_ref in res["idx"][j])
-    check("a run with two workers: the stored neighbours equal the definition; no query has itself as a neighbour",
+    check("a run with two workers: the stored neighbours equal the definition, and no query has itself as a neighbour",
           r1.returncode == 0 and res is not None and bad == 0 and own == 0 and list(res["sha"]) == list(qry["text_sha256"]),
-          f"{n_qry} queries, {n_ref} reference texts, K = {K}: {bad} lists differ, {own} queries with themselves; "
+          f"{n_qry} queries, {n_ref} reference texts, K = {K}: {bad} lists differ, {own} queries with themselves. "
           f"{r1.stderr[-200:] if r1.returncode else ''}")
     files = sorted(out.glob("shard_*.npz"))
     stamps = {p.name: p.stat().st_mtime_ns for p in files}
@@ -152,8 +152,8 @@ with tempfile.TemporaryDirectory() as tmp:
     untouched = all(p.stat().st_mtime_ns == stamps[p.name] for p in files if p != removed)
     check("a second run computes only the shard that is missing", r2.returncode == 0 and same and untouched
           and f"{SHARD:,} queries computed" in r2.stdout,
-          f"{len(files)} shards; the removed one is back with the same content: {same}; the others untouched: "
-          f"{untouched}; the run says: {r2.stdout.strip()[:60]}")
+          f"{len(files)} shards. The removed one is back with the same content: {same}. The others untouched: "
+          f"{untouched}. The run says: {r2.stdout.strip()[:60]}")
 
     # ------------------------------------------------------------ 4. the vote
     d = G.distances(res["idx"], res["c12"], res["cq"], res["cref"])

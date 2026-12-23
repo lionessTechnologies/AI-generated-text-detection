@@ -1,10 +1,10 @@
 """The values of our method for one text, from one forward pass of a causal language model.
 
 The language model (Ettin-150M, jhu-clsp/ettin-decoder-150m, in float32 in the paper) reads the whole text once.
-x_1 .. x_N are the tokens of the text; they follow a start symbol (the BOS token, [CLS] for the Ettin decoders; the
-end-of-sequence token when the tokenizer has no BOS, as for Qwen), and the end-of-file symbol x_{N+1} = EOS ([SEP]
-for the Ettin decoders) is coded after them. z_t is the vector of logits of symbol t given the start symbol and
-x_1 .. x_{t-1}, for t = 1 .. N+1.
+x_1 .. x_N are the tokens of the text. They follow a start symbol (the BOS token, which is [CLS] for the Ettin
+decoders, or the end-of-sequence token when the tokenizer has no BOS, as for Qwen), and the end-of-file symbol
+x_{N+1} = EOS ([SEP] for the Ettin decoders) is coded after them. z_t is the vector of logits of symbol t given the
+start symbol and x_1 .. x_{t-1}, for t = 1 .. N+1.
 
 Repetition penalty a >= 1 (the Hugging Face convention): at position t, the logit z of every token id that occurs
 among x_1 .. x_{t-1} (the start symbol does not count) becomes z / a if z > 0, else z * a. p_t(a) is the softmax of
@@ -14,11 +14,11 @@ the logits of position t after this change.
     EOF(a) = - log2 p_{N+1}(a)[EOS]                     code length of the end-of-file symbol
     a*     = the first minimum of H(a) on the grid 1.00, 1.01, ..., 2.00
 
-The next three values are taken at a* over all N+1 symbols; q_t is z_t after the penalty a*.
+The next three values are taken at a* over all N+1 symbols, where q_t is z_t after the penalty a*.
 
     C(T)   = - sum_{t=1..N+1} log2 softmax(q_t / T)[x_t]         code length at the temperature T
-    T*     : T_k is the first minimum of C on the grid 0.50, 0.55, ..., 2.00; c-, c, c+ are C at T_{k-1}, T_k, T_{k+1}
-             and d = c- - 2 c + c+. The vertex of the parabola through these three points:
+    T*     : T_k is the first minimum of C on the grid 0.50, 0.55, ..., 2.00. The values c-, c, c+ are C at
+             T_{k-1}, T_k, T_{k+1}, and d = c- - 2 c + c+. The vertex of the parabola through these three points:
                  T* = T_k + (T_{k+1} - T_k) (c- - c+) / (2 d)         C* = c - (c- - c+)^2 / (8 d)
              and T* = T_k, C* = c when T_k is an end of the grid or d <= 0.
     gain   = 100 (C(1) - C*) / C(1)                              shortening of the code at T*, in percent
@@ -29,44 +29,45 @@ The next three values are taken at a* over all N+1 symbols; q_t is z_t after the
 
     H_adj  = H(a*) - max(0, H(a*) + EOF(a*) - A)
 
-The calibrated pair of our method reads the compression ratio 100 H_adj / (8 n_bytes) and T*; the combined IRC
+The calibrated pair of our method reads the compression ratio 100 H_adj / (8 n_bytes) and T*. The combined IRC
 automaton reads H(1), H(a*), a*, EOF(a*), T* and the gain (methods/ours.py).
 
-Setting of the paper: whole texts (up to 4,999 bytes), never cut; the tokenizer without its Unicode normalizer, so
-that the tokens give the text back byte for byte; the string of a special token inside a text is plain text. A text
-has no values (nan) when its tokens do not give the text back byte for byte, or when the end-of-sequence token is
-among them.
+Setting of the paper: whole texts (up to 4,999 bytes), never cut. The tokenizer works without its Unicode normalizer,
+so that the tokens give the text back byte for byte. The string of a special token inside a text is plain text. A
+text has no values (nan) when its tokens do not give the text back byte for byte, or when the end-of-sequence token
+is among them.
 
 The computation. The transformer reads the text once, and the output layer is applied to its last hidden states in
 blocks of 256 positions (128 for C), in float32. For H and EOF, the logits of the ids that occur in the text (the only
-ones a penalty changes) are summed in float64, with one float32 log-sum-exp of all the other ids of a position; C and
-A are float64 sums over the whole vocabulary. ours_features_reference.py computes these definitions plainly. This
-module gives the same values with less work (mode "exact", the default and the mode of the paper; on one machine the
-same bits, which --self-check verifies):
+ones a penalty changes) are summed in float64, with one float32 log-sum-exp of all the other ids of a position. C and
+A are float64 sums over the whole vocabulary. ours_features_reference.py computes these definitions plainly. In mode
+"exact", the default and the mode of the paper, this module gives the same values with less work, and on one machine
+the same bits, which --self-check verifies. The work is reduced as follows:
   (a) C(T) is a convex function of 1 / T, so C is evaluated only where a search from T = 1.00 towards its first grid
-      minimum needs it (the minimum, its two neighbours and T = 1.00 always); when a check of the search fails, the
-      whole grid is evaluated and np.argmin decides, as in the reference;
-  (b) the inverse temperature of A and its running sum stay on the device as float64 tensors and come to the host
-      once per text (the loop of the reference is run for a text whose sum is not a number);
-  (c) on a GPU, the 101 penalties are screened on the device in float64, and the code of the reference then runs on
+      minimum needs it (the minimum, its two neighbours and T = 1.00 always). When a check of the search fails, the
+      whole grid is evaluated and np.argmin decides, as in the reference.
+  (b) The inverse temperature of A and its running sum stay on the device as float64 tensors and come to the host
+      once per text (the loop of the reference is run for a text whose sum is not a number).
+  (c) On a GPU, the 101 penalties are screened on the device in float64, and the code of the reference then runs on
       the processor for the penalties that can hold the minimum and for a = 1.00 only, so H(a*), EOF(a*), H(1) and
-      a* are those of the reference; on the processor every penalty runs the code of the reference.
-Mode "approx" sums the ids that do not occur in the text in float32 for C and A; it is faster and was not used in the
+      a* are those of the reference. On the processor every penalty runs the code of the reference.
+Mode "approx" sums the ids that do not occur in the text in float32 for C and A. It is faster and was not used in the
 paper (A and H_adj agree with the exact values to about 1e-9 relative, T* to better than 1e-6).
 
-The output head. Most causal models (Qwen) apply their output embeddings to the last hidden states; the Ettin
+The output head. Most causal models (Qwen) apply their output embeddings to the last hidden states. The Ettin
 decoders (ModernBertDecoderForCausalLM) apply lm_head (dense, activation, norm) first, and their get_decoder()
-returns the output layer instead of the transformer. At construction the arrangements (transformer: get_decoder(),
-else model.base_model, else model.model; head: the output embeddings, else the output embeddings after lm_head) are
-tried in this order on twelve random ids, and the first one whose block-by-block logits are those of
-model(input_ids).logits (within head_tolerance, 1e-4 of the largest |logit|) is used; none: RuntimeError.
+returns the output layer instead of the transformer. At construction the arrangements of a transformer
+(get_decoder(), else model.base_model, else model.model) and a head (the output embeddings, else the output
+embeddings after lm_head) are tried in this order on twelve random ids, and the first one whose block-by-block logits
+are those of model(input_ids).logits (within head_tolerance, 1e-4 of the largest |logit|) is used. If there is none,
+a RuntimeError is raised.
 
-Symbols: the end-of-file symbol is tokenizer.eos_token_id, or model.config.eos_token_id when the tokenizer has none;
-the start symbol is tokenizer.bos_token_id, else the end-of-sequence id when the tokenizer has one (Qwen), else
+Symbols: the end-of-file symbol is tokenizer.eos_token_id, or model.config.eos_token_id when the tokenizer has none.
+The start symbol is tokenizer.bos_token_id, else the end-of-sequence id when the tokenizer has one (Qwen), else
 model.config.bos_token_id.
 
 Half precision: dtype "fp16" loads the model in float16, for a model whose float32 form does not fit the GPU (such as
-Falcon-7B on 24 GB); the logits are raised to float32 as they leave the head, and every sum is as above. The values
+Falcon-7B on 24 GB). The logits are raised to float32 as they leave the head, and every sum is as above. The values
 of Ettin-150M in the paper are float32.
 
     feat = OursFeatures("jhu-clsp/ettin-decoder-150m", device=None, mode="exact")
@@ -80,11 +81,11 @@ of Ettin-150M in the paper are float32.
 
 The input CSV has the columns text_sha256 and text. The output has one row per text: text_sha256, n_bytes (the size
 of the text in UTF-8), n_tokens (N), entropy_bits (H(a*)), entropy_bits_alpha1 (H(1)), eof_bits (EOF(a*)),
-alpha_best (a*), temperature_star (T*), temperature_gain_pct (gain), atemp_bits (A), h_adj_bits (H_adj); a text
+alpha_best (a*), temperature_star (T*), temperature_gain_pct (gain), atemp_bits (A), h_adj_bits (H_adj). A text
 without values has n_tokens 0 and nan in the eight value columns. A run that is started again goes on after the rows
 already written. --self-check N first computes the first N texts of the input with the reference on the same loaded
 model (ours_features_reference.compare) and stops with exit code 5, before any row is written, when a value differs
-by more than 1e-9 relative (mode "exact") or when a* differs; it prints counts and differences only.
+by more than 1e-9 relative (mode "exact") or when a* differs. The check prints counts and differences only.
 """
 from __future__ import annotations
 
@@ -125,7 +126,7 @@ _OOM = tuple({e for e in (getattr(torch, "OutOfMemoryError", None), getattr(torc
 
 
 def penalise(z, seen, a: float):
-    """The logits z under the repetition penalty a; seen marks the ids that occur at an earlier position."""
+    """The logits z under the repetition penalty a, where seen marks the ids that occur at an earlier position."""
     return torch.where(seen, torch.where(z > 0, z / a, z * a), z)
 
 
@@ -147,7 +148,7 @@ def first_minimum(n: int, start: int, evaluate, margin: float, require=(), step:
     evaluate(indices) computes the values at these new indices and returns the array of all n values (an entry is
     meaningful once its index was asked for). The search starts at ``start``, moves one grid point at a time (WALK
     steps at most, then it halves what is left), and ends with c[k-1] > c[k] <= c[k+1]. Points that were not
-    evaluated lie further out; they cannot hold a smaller value when the step next to k exceeds margin * |c[k]|
+    evaluated lie further out. They cannot hold a smaller value when the step next to k exceeds margin * |c[k]|
     (convexity). Otherwise one more point outwards must show such a step. Any failed check, or a value that is not a
     number: the whole grid is evaluated and np.argmin decides. ``require``: indices that are evaluated in any case.
     ``step`` 2 asks for one more point in the direction of the walk whenever a round is needed (for callers whose
@@ -226,7 +227,7 @@ def first_minimum(n: int, start: int, evaluate, margin: float, require=(), step:
 
 
 def _one_id(value):
-    """An id of a configuration, which may hold a list of ids: the first one; None when there is none."""
+    """An id of a configuration, which may hold a list of ids: the first one, or None when there is none."""
     if value is None:
         return None
     if isinstance(value, (list, tuple)):
@@ -250,7 +251,7 @@ class OursFeatures:
 
     @classmethod
     def from_loaded(cls, tokenizer, model, mode: str = "exact", **options):
-        """Around a tokenizer and a model that are loaded already (float32 in the paper; see "Half precision")."""
+        """Around a tokenizer and a model that are loaded already (float32 in the paper, see "Half precision")."""
         self = object.__new__(cls)
         self._bind(tokenizer, model, mode, **options)
         return self
@@ -309,7 +310,7 @@ class OursFeatures:
 
     def _lap(self, phase: str | None) -> None:
         """With profile on: add the time since the last call to a phase (None: only start the clock). The device is
-        waited for first, so that a phase is charged with its own work; without profile nothing happens."""
+        waited for first, so that a phase is charged with its own work. Without profile nothing happens."""
         if self.profile:
             if self.device.type == "cuda":
                 torch.cuda.synchronize()
@@ -374,7 +375,7 @@ class OursFeatures:
                     return
         raise RuntimeError("the logits of the model are not reproduced from its last hidden states within "
                            f"{limit:g} ({tolerance:g} of the largest logit, {size:g}): "
-                           + "; ".join(tried or ["no transformer found"]))
+                           + ", ".join(tried or ["no transformer found"]))
 
     def token_ids(self, text: str):
         """The token ids of the whole text, or None when the text gets no values (the rule of ours_features_reference.py)."""
@@ -396,7 +397,7 @@ class OursFeatures:
     # ------------------------------------------------------------------ the values of one text
 
     def features(self, text: str) -> dict:
-        """The values of one text under the names of COLUMNS (without the hash); nan for a text that has none."""
+        """The values of one text under the names of COLUMNS (without the hash), or nan for a text that has none."""
         n_bytes = len(text.encode("utf-8"))
         tokens = self.token_ids(text)
         if tokens is None:
@@ -439,8 +440,8 @@ class OursFeatures:
                 "atemp_bits": A, "h_adj_bits": H - max(0.0, H + EOF - A)}
 
     def _prepare(self, tokens: list, cache_bytes: int, approx: bool) -> SimpleNamespace:
-        """The forward pass; the coded symbols; per position the float64 logits of the ids of the text and the float32
-        log-sum-exp of all the other ids (the first loop over the blocks of the reference)."""
+        """The forward pass, the coded symbols, and per position the float64 logits of the ids of the text and the
+        float32 log-sum-exp of all the other ids (the first loop over the blocks of the reference)."""
         n, dev, vocab = len(tokens), self.device, self.vocab
         ids = torch.tensor([[self.bos] + tokens], device=dev)
         hidden = self._body(input_ids=ids, use_cache=False).last_hidden_state[0]     # [N+1, d]: row t is for symbol t
@@ -455,7 +456,7 @@ class OursFeatures:
         in_text[uniq_d] = True
         has_rest = len(uniq) < vocab
 
-        # what is kept of the blocks of 256: approx, "logit minus the largest" of the rest (float32); exact, the
+        # what is kept of the blocks of 256: in approx "logit minus the largest" of the rest (float32), in exact the
         # float32 logits for the online loop, after the room of the float64 blocks of C (the dearer ones to recompute)
         cells = (n + 1) * vocab
         keep_rest = approx and has_rest and 4 * cells <= cache_bytes
@@ -516,7 +517,7 @@ class OursFeatures:
 
     def _penalties_screened(self, t) -> tuple:
         """The same four values. The device computes H at all penalties (float64, natural logarithm) only to find the
-        penalties that can hold the minimum; the code of the reference then gives the values that are returned."""
+        penalties that can hold the minimum. The code of the reference then gives the values that are returned."""
         n1, u = t.own_d.shape
         positive = t.own_d > 0
         h_dev = torch.empty(len(ALPHAS), dtype=torch.float64, device=self.device)
@@ -533,7 +534,7 @@ class OursFeatures:
             return self._penalties_reference(t)
         smallest = float(h_dev.min())
         tol = SCREEN_TOL * max(abs(smallest), float(n1))
-        indices = sorted(set(np.flatnonzero(h_dev <= smallest + tol).tolist()) | {0})     # increasing; a = 1.00 first
+        indices = sorted(set(np.flatnonzero(h_dev <= smallest + tol).tolist()) | {0})     # increasing, a = 1.00 first
         h, eof = self._penalty_rows(t, indices)
         self.stats["penalties_reference"] += len(indices)
         if not (np.abs(h * LN2 - h_dev[indices]) <= 0.01 * tol).all():    # the device must agree far inside the tolerance
@@ -552,8 +553,8 @@ class OursFeatures:
         return q, q.gather(1, t.symbols_d[rows]).squeeze(1)
 
     def _exact_curve(self, t, cache: bool):
-        """evaluate(indices) for first_minimum: C in bits at the temperatures TEMPERATURES[j], j in indices, with the
-        statements of the reference; and the list of kept blocks (None when they are computed again in each round)."""
+        """evaluate(indices) for first_minimum (C in bits at the temperatures TEMPERATURES[j], j in indices, with the
+        statements of the reference) and the list of kept blocks (None when they are computed again in each round)."""
         curve = torch.zeros(len(TEMPERATURES), dtype=torch.float64, device=self.device)      # C(T) in nats
         store = [] if cache else None
         filled = [False]
@@ -749,9 +750,10 @@ def main(argv=None) -> int:
         s = compare(feat, [text for _sha, text in read_texts(args.texts, args.self_check)], args.mode)
         worst = max(s["max_relative_difference"], key=lambda c: s["max_relative_difference"][c])
         print(f"self-check ({args.mode}, {s['head']}{', the reference on the head of this class' if s['reference_adapted'] else ''}): "
-              f"{s['n']} texts; largest relative difference {s['max_relative_difference'][worst]:.3g} ({worst}); values not "
-              f"bit-identical {sum(s['not_bit_identical'].values())}; a* differs in {s['alpha_mismatches']}; "
-              + ("passed" if s["passed"] else "FAILED: " + "; ".join(s["reasons"])), flush=True)
+              f"{s['n']} texts, largest relative difference {s['max_relative_difference'][worst]:.3g} ({worst}), "
+              f"values not bit-identical {sum(s['not_bit_identical'].values())}, a* differs in "
+              f"{s['alpha_mismatches']}, " + ("passed" if s["passed"] else "FAILED: " + ", ".join(s["reasons"])),
+              flush=True)
         if not s["passed"]:
             return EXIT_SELF_CHECK
         feat.reset_stats()
@@ -773,7 +775,7 @@ def main(argv=None) -> int:
             n += 1
             if args.limit and n >= args.limit:
                 break
-    print(f"{n:,} texts done; {len(done):,} were there already", flush=True)
+    print(f"{n:,} texts done, {len(done):,} were there already", flush=True)
     return 0
 
 

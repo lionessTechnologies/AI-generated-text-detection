@@ -1,7 +1,7 @@
 """Our method: the combined IRC automaton, then the calibrated pair of the compression ratio of H_adj and T*.
 
-The values of a text come from one forward pass of the language model (ours_features.py; Ettin-150M in float32 in the
-paper): its size B = n_bytes, the adjusted code length H_adj, T* and the measures that the automaton reads (H(1),
+The values of a text come from one forward pass of the language model (ours_features.py, with Ettin-150M in float32 in
+the paper): its size B = n_bytes, the adjusted code length H_adj, T* and the measures that the automaton reads (H(1),
 H(a*), a*, EOF(a*), T* and the gain of T*). With x = 8 B bits:
 
     cr = 100 H_adj / x                     the compression ratio, in percent
@@ -16,11 +16,11 @@ order of their stored values: the draws are by position, so the order of the row
      training set, and, outside it, its T* sample, as many from the texts left (both draws with the generator of seed
      42 + 7919 (r + 1)). The texts that the automaton calls are taken out of both samples.
   3. Calibration against the length, per refit: a least-squares parabola of cr in L on what is left of the CR sample,
-     and of T* in L on what is left of the T* sample (both labels together; no label is read). The calibrated pair of
-     a text is u = cr - curve_cr(L), w = T* - curve_T(L).
-  4. The classifier, per refit: (u, w) standardized on the texts of both samples; logistic regression with an L2
-     penalty (C = 1, the intercept not penalized) on the terms of degree 2 (z1, z2, z1^2, z1 z2, z2^2). Decision value
-     d = b + weights . terms; AI when d > 0. No threshold is tuned.
+     and of T* in L on what is left of the T* sample (both labels together, and no label is read). The calibrated pair
+     of a text is u = cr - curve_cr(L), w = T* - curve_T(L).
+  4. The classifier, per refit: (u, w) standardized on the texts of both samples, then logistic regression with an L2
+     penalty (C = 1, the intercept not penalized) on the terms of degree 2 (z1, z2, z1^2, z1 z2, z2^2). The decision
+     value is d = b + weights . terms, and d > 0 means AI. No threshold is tuned.
 
 Decision: a text is AI when the automaton calls it or, for the other texts, when d > 0. Every reported measure is the
 mean over the 10 refits.
@@ -30,8 +30,8 @@ The window W and K (Section IV-B, Fig. 6(a)): scan() scores every window from 2,
 quarter of the smaller class of its smallest window. A cell (W, K) is scored by 10 draws (seeds 42 + 1000 r + g, g the
 place of K on its grid) of the two samples, the pair fitted on what the automaton leaves of them, and the whole method
 scored on the training texts that are not drawn. The best K of a window is the one with the highest mean accuracy
-(the smaller of equal values); the window with the highest score as printed with two decimals is chosen (the narrower
-of equal ones). In the paper: W = 625 bytes and K = 105 (WINDOW, K), 87.53% on the 240,702 texts not drawn; the scan
+(the smaller of equal values). The window with the highest score as printed with two decimals is chosen (the narrower
+of equal ones). In the paper: W = 625 bytes and K = 105 (WINDOW, K), 87.53% on the 240,702 texts not drawn. The scan
 of Ettin-150M took 809 s on a laptop with 3 workers. validation() gives the measures of one cell, with the validation
 score S by which the language model of the method is chosen (select_llm.py): 78.04 for Ettin-150M.
 
@@ -42,7 +42,7 @@ score S by which the language model of the method is chosen (select_llm.py): 78.
 "scan" and "fit" read the rows of the training set in their order, with the columns of ours_features.py and label (1
 AI, 0 Human): the rows with in_training_set = 1 when the file has that column (data/mage.csv, whose role is the split
 of the fine-tuned classifiers), else those with role = train (csv/per_text: every row of train_values.csv.gz), else
-every row; they print how many rows they keep when they leave some out. "score" writes, per text: text_sha256,
+every row. Both commands print how many rows they keep when they leave some out. "score" writes, per text: text_sha256,
 irc_called (the call of the automaton), d_irc_0 .. d_irc_9 (the decision values of the 10 refits of the method) and
 d_noirc_0 .. d_noirc_9 (the calibrated pair alone, trained without the automaton). AI when irc_called or d_irc > 0.
 """
@@ -68,7 +68,8 @@ import select_llm  # noqa: E402
 LANGUAGE_MODEL = "Ettin-150M"  # jhu-clsp/ettin-decoder-150m, the model that the validation score S picks
 WINDOW, K = 625, 105           # bytes, texts per class and window: the choice of the scan of the paper
 IRC_COLUMNS = ("entropy_bits", "entropy_bits_alpha1", "eof_bits", "alpha_best", "temperature_star", "temperature_gain_pct")
-SEED, REFIT_STEP = 42, 7919    # refit r draws with the seed SEED + REFIT_STEP (r + 1); scan draw r at grid place g: SEED + 1000 r + g
+# refit r draws with the seed SEED + REFIT_STEP (r + 1), and scan draw r at grid place g with SEED + 1000 r + g
+SEED, REFIT_STEP = 42, 7919
 REPEATS = 10                   # refits of the pair, and draws of a cell of the scan
 GRID_POINTS, K_MIN = 12, 10    # the grid of K of the scan
 WIDTHS = tuple(range(2000, 49, -25))   # the candidate windows of the scan: 2,000, 1,975, ..., 50 bytes
@@ -79,7 +80,7 @@ NEWTON_STEPS = 100
 # ---------------------------------------------------------------------------------- the classifier
 def logistic_fit(features: np.ndarray, is_ai: np.ndarray) -> np.ndarray:
     """[b, w]: the minimum of sum_i log(1 + exp(-s_i (b + w . f_i))) + ||w||^2 / (2 C), s_i = +1 for AI and -1 for
-    Human; the intercept is not penalized. Newton steps from 0, each halved until the objective does not grow."""
+    Human. The intercept is not penalized. Newton steps from 0, each halved until the objective does not grow."""
     A = np.column_stack([np.ones(len(features)), np.asarray(features, dtype=float)])
     y = np.asarray(is_ai, dtype=float)
     sign = 2.0 * y - 1.0
@@ -143,7 +144,7 @@ def calibrated_pair(a, b, L, cr, t):
 
 # ---------------------------------------------------------------------------------- the draws
 def pools(window: np.ndarray, is_ai: np.ndarray, free: np.ndarray) -> list:
-    """(the Human texts, the AI texts) of every window that has both, among the free texts; positions in row order."""
+    """(the Human texts, the AI texts) of each window that has both, among the free texts, as positions in row order."""
     out = []
     for t in range(int(window.max()) + 1):
         human, ai = np.flatnonzero(free & (window == t) & (is_ai == 0)), np.flatnonzero(free & (window == t) & (is_ai == 1))
@@ -153,8 +154,8 @@ def pools(window: np.ndarray, is_ai: np.ndarray, free: np.ndarray) -> list:
 
 
 def grid(max_k: int, k_min: int = K_MIN) -> list:
-    """GRID_POINTS log-spaced integers from k_min to the largest K; empty when the largest K is below k_min (that
-    window is not a candidate)."""
+    """GRID_POINTS log-spaced integers from k_min to the largest K. The list is empty when the largest K is below k_min
+    (that window is not a candidate)."""
     k_min = max(int(k_min), 1)
     return (sorted({min(max(int(round(v)), k_min), max_k) for v in np.geomspace(k_min, max_k, num=GRID_POINTS)})
             if max_k >= k_min else [])
@@ -192,9 +193,9 @@ def measures(table) -> list:
 
 
 def fit(train, window: int = WINDOW, k: int = K, *, language_model: str = LANGUAGE_MODEL) -> dict:
-    """The model from the training table (the columns of ours_features.py and label; the rows in their stored order):
-    the combined IRC automaton (fitted on all the rows without labels) and, for the method ("irc") and for the pair
-    alone ("noirc"), the 10 refits of the calibrated pair at the window ``window`` (bytes) and ``k``."""
+    """The model from the training table (the columns of ours_features.py and label, with the rows in their stored
+    order): the combined IRC automaton (fitted on all the rows without labels) and, for the method ("irc") and for the
+    pair alone ("noirc"), the 10 refits of the calibrated pair at the window ``window`` (bytes) and ``k``."""
     y = np.asarray(train["label"]).astype(int)
     _x, L, cr, t = values(train)
     win = np.asarray(train["n_bytes"]).astype(np.int64) // int(window)
@@ -220,8 +221,8 @@ def fit(train, window: int = WINDOW, k: int = K, *, language_model: str = LANGUA
 
 
 def decisions(model: dict, table, form: str = "irc") -> np.ndarray:
-    """The decision values [texts, 10 refits] of a form ("irc": the method; "noirc": the pair alone); above 0: AI.
-    The texts that the automaton calls are not marked here (called())."""
+    """The decision values [texts, 10 refits] of a form ("irc" is the method, "noirc" the pair alone). A value above 0
+    means AI. The texts that the automaton calls are not marked here (called())."""
     _x, L, cr, t = values(table)
     out = np.empty((len(L), len(model["refits"][form])))
     for r, m in enumerate(model["refits"][form]):
@@ -306,11 +307,11 @@ def _arrays(train, irc: CombinedIRC | None) -> dict:
 
 
 def scan(train, widths=WIDTHS, *, workers: int = 0, irc: CombinedIRC | None = None):
-    """(every cell of the scan as a DataFrame: W, K, accuracy of the whole method (the mean of the 10 draws) and its
-    standard deviation over the draws (accuracy_sd, ddof 1), accuracy of the pair alone, texts and AI share of the
-    pair's fit, texts scored; the chosen cell). The automaton is fitted on the training table without labels (or
-    ``irc``: fitted on it already, or irc_of(model) of a model fitted on it). ``workers`` > 0 runs the windows in that
-    many processes."""
+    """(every cell of the scan as a DataFrame, the chosen cell). The columns of the DataFrame are W, K, accuracy of the
+    whole method (the mean of the 10 draws) and its standard deviation over the draws (accuracy_sd, ddof 1), accuracy
+    of the pair alone, texts and AI share of the pair's fit, and texts scored. The automaton is fitted on the training
+    table without labels (or ``irc``: fitted on it already, or irc_of(model) of a model fitted on it). ``workers`` > 0
+    runs the windows in that many processes."""
     import pandas as pd
 
     arrays = _arrays(train, irc)
@@ -326,7 +327,8 @@ def scan(train, widths=WIDTHS, *, workers: int = 0, irc: CombinedIRC | None = No
 
 def choose(frame) -> dict:
     """The chosen window and K: the best K of every window (the first of equal accuracies, the smaller K), the score
-    of a window as printed with two decimals, of equal scores the narrower window; windows only (W > 0)."""
+    of a window as printed with two decimals, of equal scores the narrower window. Only windows (W > 0) are
+    candidates."""
     g = frame[frame["W"] > 0]
     best = g.loc[g.groupby("W")["accuracy"].idxmax()]
     shown = best["accuracy"].map(lambda v: float(f"{v:.2f}"))
@@ -392,13 +394,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="command", required=True)
     s = sub.add_parser("scan", help="choose W and K by validation on the training texts not drawn")
-    s.add_argument("--values", required=True, help="the values of ours_features.py with label; it reads the rows with "
-                   "in_training_set = 1, else those with role = train, else every row, in their order")
+    s.add_argument("--values", required=True, help="the values of ours_features.py with label. The command reads the "
+                   "rows with in_training_set = 1, else those with role = train, else every row, in their order")
     s.add_argument("--out", required=True, help="a CSV with every (W, K) of the scan")
     s.add_argument("--workers", type=int, default=3)
     a = sub.add_parser("fit")
-    a.add_argument("--values", required=True, help="the values of ours_features.py with label; it reads the rows with "
-                   "in_training_set = 1, else those with role = train, else every row, in their order")
+    a.add_argument("--values", required=True, help="the values of ours_features.py with label. The command reads the "
+                   "rows with in_training_set = 1, else those with role = train, else every row, in their order")
     a.add_argument("--out", required=True)
     a.add_argument("--window", type=int, default=WINDOW, help="W in bytes (the paper: 625)")
     a.add_argument("--k", type=int, default=K, help="K Human and K AI texts per window and sample (the paper: 105)")
@@ -420,8 +422,8 @@ def main(argv=None) -> int:
         model = fit(_training_rows(table), args.window, args.k, language_model=args.language_model)
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(model, indent=1), encoding="utf-8")
-        print(f"fitted on {model['n_train']:,} training texts (W = {model['tier_bytes']} bytes, K = {model['k_cr']}); the "
-              f"automaton calls {model['irc_called_train']:,} of them")
+        print(f"fitted on {model['n_train']:,} training texts (W = {model['tier_bytes']} bytes, K = {model['k_cr']}). "
+              f"The automaton calls {model['irc_called_train']:,} of them")
         return 0
     model = json.loads(Path(args.model).read_text(encoding="utf-8"))
     out = pd.DataFrame({"text_sha256": table["text_sha256"], "irc_called": called(model, table).astype(int)})
@@ -431,7 +433,7 @@ def main(argv=None) -> int:
             out[f"d_{form}_{r}"] = d[:, r]
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(args.out, index=False, float_format="%.17g")
-    print(f"{len(out):,} texts scored; the automaton calls {int(out['irc_called'].sum()):,}")
+    print(f"{len(out):,} texts scored, of which the automaton calls {int(out['irc_called'].sum()):,}")
     return 0
 
 

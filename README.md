@@ -9,9 +9,9 @@ each dataset, and test set (b), all the 1,062,979 test texts.
 
 | Path | What it holds |
 |---|---|
-| `csv/per_text/` | the stored values and scores of every method, one row per training, validation or test text (keyed by its SHA-256 digest; no text) |
-| `csv/results/` | the values of the tables and figures of the paper (CSV files, readable by any tool; no pickle files) |
-| `irc_pre_classification/` | the combined IRC automaton (IRC-RP and IRC-OT); NumPy only |
+| `csv/per_text/` | the stored values and scores of every method, one row per training, validation or test text (keyed by its SHA-256 digest, without the text) |
+| `csv/results/` | the values of the tables and figures of the paper (CSV files, readable by any tool, with no pickle files) |
+| `irc_pre_classification/` | the combined IRC automaton (IRC-RP and IRC-OT), which needs only NumPy |
 | `train_and_test/prepare_data.py` | downloads and prepares the six datasets (Section III-A) |
 | `train_and_test/methods/ours_features.py` | the values of a text from one forward pass of Ettin-150M |
 | `train_and_test/methods/ours_features_reference.py` | the plain implementation of these values, which `ours_features.py --self-check` compares with |
@@ -24,7 +24,8 @@ each dataset, and test set (b), all the 1,062,979 test texts.
 | `train_and_test/methods/gzip_knn.py`, `length_only.py` | gzip-kNN and the Length only baseline |
 | `train_and_test/methods/select_llm.py` | the validation score S that picks the language model of each method |
 | `train_and_test/evaluate.py` | the decision rules and Tables 1 and 2 |
-| `train_and_test/tests/` | tests that run on a CPU |
+| `train_and_test/tests/` | tests that run on a CPU, and `paper_tables.json`, the 220 numbers printed in Tables 1 and 2, which `evaluate.py --check` compares with the computed ones |
+| `train_and_test/data/`, `train_and_test/models/` | empty folders for the outputs of a rerun, each described in its README.md |
 
 Each module documents its definitions and its command line in its docstring.
 
@@ -34,7 +35,7 @@ Each module documents its definitions and its command line in its docstring.
 python -m pip install -r requirements.txt
 ```
 
-Python 3.10 or later. Reproducing the tables needs only NumPy and pandas; PyTorch and Transformers serve the modules
+Python 3.10 or later. Reproducing the tables needs only NumPy and pandas. PyTorch and Transformers serve the modules
 that read a text with a language model.
 
 ## Reproduce Tables 1 and 2 (CPU, a few minutes)
@@ -58,7 +59,7 @@ python train_and_test/methods/select_llm.py --validation csv/results/validation_
 
 S never reads a test text. For Fast-DetectGPT and Binoculars, the two TPRs of S are taken on all the training texts
 (their score has no fitted part) and the balanced accuracy on the texts not drawn. The fine-tuned classifiers take the
-balanced accuracy of S at the score 0; on the test texts they decide at the threshold of the highest validation
+balanced accuracy of S at the score 0, but on the test texts they decide at the threshold of the highest validation
 accuracy.
 
 ## Rerun from the texts
@@ -66,10 +67,10 @@ accuracy.
 From `train_and_test`:
 
 ```
-# 1. data (CPU, about 10 minutes, 3 GB of memory); --download fetches the raw files that are missing (2.2 GB)
+# 1. data (CPU, 10 to 20 minutes, 3 GB of memory). The option --download fetches the raw files that are missing (2.2 GB)
 python prepare_data.py --download --raw RAW --out data --order ../csv/per_text/mage_texts.csv.gz
 
-# 2. per-text values and scores (GPU; gzip-kNN on CPU cores)
+# 2. per-text values and scores (GPU, and CPU cores for gzip-kNN)
 python methods/ours_features.py --texts data/mage.csv --out out/ours_mage.csv --self-check 32
 python methods/ours_features.py --texts data/test.csv --out out/ours_test.csv
 python methods/zero_shot_pair.py --model tiiuae/falcon-7b --dtype fp16 --texts data/mage.csv --out out/falcon-7b_mage.csv
@@ -116,10 +117,10 @@ The last two read Ettin-150M from the local Hugging Face cache and never downloa
 ## Notes
 
 - **Both IRC stages.** A text is called AI when either node of its branch of the combined IRC automaton calls it
-  (Section IV-C); the texts that neither node calls go to the calibrated pair.
-- **No text.** No text of any dataset is in this repository; `prepare_data.py` builds the texts from the public
-  sources, and `--order` gives the row order and the hold-out of the paper's runs, which the raw files alone do not
-  give.
+  (Section IV-C). The texts that neither node calls go to the calibrated pair.
+- **No text.** No text of any dataset is in this repository. The script `prepare_data.py` builds the texts from the
+  public sources, and `--order` gives the row order and the hold-out of the paper's runs, which the raw files alone do
+  not give.
 - **What reproduces exactly.** From `csv/per_text`: every number of Tables 1 and 2, the model of our method and the
   choices of W and K. From the raw datasets with `--order`: every set of texts of the paper (the same SHA-256
   digests). On other hardware, the values of `ours_features.py` differ by rounding only.
@@ -127,5 +128,5 @@ The last two read Ettin-150M from the local Hugging Face cache and never downloa
   recipe but not the exact scores. A new run of gzip-kNN may differ slightly with another build of zlib.
 - **Hardware of the paper (Section III-B).** The language models and gzip-kNN ran on two Slurm clusters: Quadro RTX
   6000 GPUs (Python 3.10, PyTorch 2.14, Transformers 5.20) and NVIDIA B200 GPUs (PyTorch 2.15, Transformers 5.22). All
-  other steps ran on a laptop CPU (AMD Ryzen 7 7730U; Python 3.14, NumPy 2.5, pandas 3.1). Ettin-150M and the
+  other steps ran on a laptop CPU (AMD Ryzen 7 7730U) with Python 3.14, NumPy 2.5 and pandas 3.1. Ettin-150M and the
   fine-tuned encoders ran in float32, Falcon-7B in float16 (the LoRA adapters in float32).

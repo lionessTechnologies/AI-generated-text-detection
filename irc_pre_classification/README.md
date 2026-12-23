@@ -1,7 +1,7 @@
 # IRC pre-classification (unsupervised)
 
 The IRC pre-classification (IRC: Incremental Residual Compression) calls some texts AI before the calibrated pair
-sees them. Its automata are fitted on a pool of training texts without labels; they need only NumPy.
+sees them. Its automata are fitted on a pool of training texts without labels and need only NumPy.
 
 | File | What it is |
 |---|---|
@@ -9,6 +9,7 @@ sees them. Its automata are fitted on a pool of training texts without labels; t
 | `unsupervised_irc_rp.py` | the stage IRC-RP: the repetition penalty a* |
 | `unsupervised_irc_ot.py` | the stage IRC-OT: the optimal softmax temperature T* |
 | `irc_pre_classification.py` | the cascade IRC-RP, then IRC-OT (`IRCPreClassification`) = `CombinedIRC(force="RO")` |
+| `__init__.py` | exports the four classes of the folder |
 
 ## The rule of a stage
 
@@ -19,7 +20,7 @@ c_v of them with the value v (V values), prices the residual:
     "yes"    c(v) = -log2((n + 1) / (N + 2)) - log2((c_v + 1) / (n + V))
 
 A text is coded when s > c(v) - c_0. The coded set is found in rounds (first the texts that save more than 8 bits,
-then until it no longer changes, at most 10 rounds). IRC-RP calls AI every text it codes; IRC-OT only when T* < 1.
+then until it no longer changes, at most 10 rounds). IRC-RP calls AI every text it codes, but IRC-OT only when T* < 1.
 
 ## The combined IRC automaton
 
@@ -30,7 +31,7 @@ Start --(RP first)--> IRC-RP --(no)--> IRC-OT --(no)--> the calibrated pair
                         +--(yes, T* < 1)--> AI             +--(yes)--> AI
 ```
 
-- **Order arc.** Every text takes the branch (IRC-RP first or IRC-OT first) of its shorter code; the arc to a branch
+- **Order arc.** Every text takes the branch (IRC-RP first or IRC-OT first) of its shorter code. The arc to a branch
   costs -log2((n_b + 1) / (N + 2)), with n_b the pool texts on that branch.
 - **Nodes.** Each node is the automaton of its stage: the first node of a branch is fitted on the pool texts of the
   branch, the second on those of them that the first does not call.
@@ -46,8 +47,8 @@ from irc_pre_classification import CombinedIRC
 irc = CombinedIRC().fit(pool_measures)    # one dict per unlabeled text, no label read
 out = irc.predict(measures)
 out["called"]                             # the texts called AI
-out["branch"], out["stage"]               # 0 IRC-RP first / 1 IRC-OT first; the node that calls: 1 IRC-RP, 2 IRC-OT
-saved = irc.to_dict()                     # plain numbers for JSON; CombinedIRC.from_dict(saved)
+out["branch"], out["stage"]               # 0 IRC-RP first / 1 IRC-OT first, and the node that calls: 1 IRC-RP, 2 IRC-OT
+saved = irc.to_dict()                     # plain numbers for JSON, read again by CombinedIRC.from_dict(saved)
 ```
 
 The measures of a text are the columns `entropy_bits_alpha1`, `entropy_bits`, `alpha_best`, `eof_bits`,

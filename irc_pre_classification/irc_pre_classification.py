@@ -6,7 +6,7 @@ any classifier sees it, one after the other.
 
 Each stage fits an automaton on a POOL OF UNLABELED TEXTS (training texts, without their labels) and
 then decides every text with the pool's costs: a text whose saving exceeds the cost of signalling it is kept, and a
-kept text is called AI (IRC-OT: only when its T* is below 1). A text is called by the first stage that calls it; the
+kept text is called AI (IRC-OT: only when its T* is below 1). A text is called by the first stage that calls it. The
 texts that no stage calls go on to the classifier. No label is read anywhere: the stages are UNSUPERVISED.
 
 The default, stages ("rp", "ot"), is the cascade "IRC-RP, then IRC-OT". Our method uses the combined automaton of
@@ -38,7 +38,7 @@ NAMES = {"rp": "IRC-RP", "ot": "IRC-OT"}
 
 
 class IRCPreClassification:
-    """The stages in their order; ``fit`` on the measures of unlabeled pool texts, ``predict`` on any texts."""
+    """The stages in their order, with ``fit`` on the measures of unlabeled pool texts and ``predict`` on any texts."""
 
     def __init__(self, stages=("rp", "ot"), alpha_max: float = 2.0):
         stages = tuple(stages)
@@ -85,8 +85,8 @@ class IRCPreClassification:
         return self
 
     def predict(self, measures) -> dict:
-        """{"rp", "ot": the texts each stage calls AI; "called": the texts any stage calls; "stage": the number of the
-        stage that calls a text (1 IRC-RP, 2 IRC-OT; 0: not called)}, bool / int arrays."""
+        """{"rp", "ot": the texts each stage calls AI, "called": the texts any stage calls, "stage": the number of the
+        stage that calls a text (1 IRC-RP, 2 IRC-OT, 0 not called)}, bool / int arrays."""
         if any(getattr(self, s) is None for s in self.stages):
             raise RuntimeError("fit the stages on a pool first")
         return self._run(list(measures), fit=False)
@@ -146,5 +146,5 @@ if __name__ == "__main__":   # a self-test on synthetic measures: the cascade is
     import json
     again = IRCPreClassification.from_dict(json.loads(json.dumps(pre.to_dict()))).predict(rest)
     assert all(np.array_equal(got[k], again[k]) for k in ("rp", "ot", "called", "stage"))   # written and read again
-    print(f"self-test passed: of {len(rest)} texts IRC-RP calls {int(got['rp'].sum())}, IRC-OT {int(got['ot'].sum())}; "
+    print(f"self-test passed: of {len(rest)} texts IRC-RP calls {int(got['rp'].sum())}, IRC-OT {int(got['ot'].sum())}. "
           f"{pre.summary()}")

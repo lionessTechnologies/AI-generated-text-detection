@@ -1,10 +1,10 @@
-"""Checks of prepare_data.py on synthetic texts (made-up words; no download; seconds on a CPU):
-  1. the canonical form and the digest;
-  2. loading: the six loaders on small raw files in the formats of the six datasets;
-  3. step 2: the cut of a continuation text (cut_text, cut_opening), the ten-word check, the last check
-     (short_pieces) and the Human texts that leave with its AI texts (pair_partners);
-  4. the length filter, the deduplication, the random draw, the balancing and the matching by length, the hold-out;
-  5. a whole run of the command line: the three files, the texts and their digests, balanced windows, the training set
+"""Checks of prepare_data.py on synthetic texts (made-up words, no download, seconds on a CPU):
+  1. The canonical form and the digest.
+  2. Loading: the six loaders on small raw files in the formats of the six datasets.
+  3. Step 2: the cut of a continuation text (cut_text, cut_opening), the ten-word check, the last check
+     (short_pieces) and the Human texts that leave with its AI texts (pair_partners).
+  4. The length filter, the deduplication, the random draw, the balancing and the matching by length, the hold-out.
+  5. A whole run of the command line: the three files, the texts and their digests, balanced windows, the training set
      and test set (a) matched by length, the dropped texts absent, the cut texts written cut, --order with roles.
 
     python tests/test_prepare_data.py
@@ -61,7 +61,7 @@ check("canonical form (NFC, runs of white space, both ends) and digest (SHA-256 
 # ------------------------------------------------------------------------------------- 3. step 2, piece by piece
 s = "aa bb cc. dd ee! ff \u201cgg.\u201d hh\nii jj kk"
 check("cut_text: the cut after the sentence that holds the last word of the opening (. ! ? and closing quotes, or a "
-      "line break); None when nothing follows",
+      "line break), or None when nothing follows",
       s[P.cut_text(s, 1):].startswith("dd") and s[P.cut_text(s, 3):].startswith("dd")
       and s[P.cut_text(s, 4):].startswith("ff") and s[P.cut_text(s, 6):].startswith("hh")
       and s[P.cut_text(s, 8):].startswith("ii") and P.cut_text(s, 9) is None and P.cut_text(s, 11) is None)
@@ -80,8 +80,8 @@ again = " ".join(hw[:30]) + " zz. " + " ".join(hw[:20]) + " yy. Model rest one. 
 split_word = (" ".join(hw[:20] + [hw[20][:2], hw[20][2:]] + hw[21:28] + [hw[28] + "."] + [hw[29]]) + " " + words(2)
               + ". Model goes on.")
 cut = lambda t: None if P.cut_opening(t, humans) is None else t[P.cut_opening(t, humans):]  # noqa: E731
-check("cut_opening: the first 30 words and the rest of their sentence cut; a longer shared prefix cut whole; a "
-      "repeated opening cut again; a word of the opening split in two (aligned); nothing left: None",
+check("cut_opening: the first 30 words and the rest of their sentence cut, a longer shared prefix cut whole, a "
+      "repeated opening cut again, a word of the opening split in two (aligned), and None when nothing is left",
       cut(cont) == "Model goes on. And on." and cut(short) is None and cut(longer) == "Model goes on."
       and cut(again) == "Model rest one. Model rest two." and cut(split_word) == "Model goes on.",
       f"{cut(cont)!r} {cut(longer)!r} {cut(again)!r}")
@@ -91,8 +91,8 @@ probe = [words(5) + " " + " ".join(hw[40:51]) + " " + words(5), words(5) + " " +
          words(5) + " " + " ".join(hw[40:51]) + " " + words(5)]
 hits = P.ten_word_hits([P.word_hashes(P.word_tokens(t)) for t in probe],
                        [P.domain_salt(d) for d in ("cmv", "cmv", "eli5")], h_runs)
-check("ten-word check: a run of ten words of a Human text of the same domain is found; nine words, or another domain, "
-      "are not", hits.tolist() == [0], str(hits.tolist()))
+check("ten-word check: a run of ten words of a Human text of the same domain is found, but nine words, or another "
+      "domain, are not", hits.tolist() == [0], str(hits.tolist()))
 
 h_toks = [P.word_tokens(h) for h in human]
 cands = [(0, "cmv", h_toks[1][7:13]), (1, "eli5", h_toks[1][7:13]), (2, "eli5", h_toks[2][:7]),
@@ -100,7 +100,7 @@ cands = [(0, "cmv", h_toks[1][7:13]), (1, "eli5", h_toks[1][7:13]), (2, "eli5", 
          (6, "cmv", h_toks[5][:11]), (7, "cmv", P.word_tokens(words(6)))]
 found = P.short_pieces(cands, [P.canonical(h) for h in human], ["cmv"] * 6)
 check("last check: 5 to 9 words found in a Human text of the same domain, or 5 to 11 words opening a Human text of "
-      "any domain; not 4 words, not a run of 10 words inside a text, not other words", found == {0, 2, 4, 6},
+      "any domain, but not 4 words, not a run of 10 words inside a text and not other words", found == {0, 2, 4, 6},
       str(sorted(found)))
 
 pp = pd.DataFrame({"label": [1, 1, 1, 0, 0, 0, 0, 0, 0], "n_bytes": [500, 500, 1500, 500, 500, 520, 1100, 1900, 1200],
@@ -109,8 +109,9 @@ pp = pd.DataFrame({"label": [1, 1, 1, 0, 0, 0, 0, 0, 0], "n_bytes": [500, 500, 1
                             "train"],
                    "text_sha256": ["a1", "a2", "a3", "f1", "e1", "ff", "f9", "f2", "fa"]})
 left = P.pair_partners(pp, pp["label"] == 1)
-check("pair_partners: in the training set a Human text of the same length, outside it one of the same window; the "
-      "same role first, then the largest digest", np.flatnonzero(left).tolist() == [3, 4, 7], str(np.flatnonzero(left)))
+check("pair_partners: in the training set a Human text of the same length, outside it one of the same window, in "
+      "both cases the same role first, then the largest digest", np.flatnonzero(left).tolist() == [3, 4, 7],
+      str(np.flatnonzero(left)))
 
 # ---------------------------------------------------------------------- 4. filter, dedup, draw, balance, match
 f = pd.DataFrame({"n_bytes": [P.n_bytes("a" * 4999), P.n_bytes("a" * 5000), P.n_bytes(E_ACUTE * 2500)]})
@@ -119,8 +120,8 @@ check("length filter: 4,999 bytes kept, 5,000 removed (UTF-8 bytes)",
 d = pd.DataFrame({"dataset": ["mage", "hc3", "gpt_wiki_intro", "raid", "m4gt", "raid", "raid"],
                   "row": [0, 0, 0, 0, 0, 1, 2],
                   "label": [0, 0, 1, 1, 0, 1, 1], "text_sha256": ["x", "x", "y", "z", "z", "w", "w"]})
-check("dedup: the copy of the dataset first in DEDUP_ORDER stays; a text with both labels goes; within a dataset the "
-      "first copy stays", P.deduplicate(d).tolist() == [False, True, True, False, False, True, False])
+check("dedup: the copy of the dataset first in DEDUP_ORDER stays, a text with both labels goes, and within a dataset "
+      "the first copy stays", P.deduplicate(d).tolist() == [False, True, True, False, False, True, False])
 fr = pd.DataFrame({"dataset": [R.choice(["m4gt", "hc3", "mage"]) for _ in range(900)], "row": range(900),
                    "label": [R.randint(0, 1) for _ in range(900)], "n_bytes": [R.randint(0, 4999) for _ in range(900)],
                    "text_sha256": [hashlib.sha256(str(i).encode()).hexdigest() for i in range(900)]})
@@ -140,7 +141,7 @@ def plain_draw(frame, seed, datasets):
 
 
 check("random draw: the numbers of default_rng in the order of every part's rows, the smallest stay (a plain "
-      "implementation; part 1 with the seed, part 2 with the seed + 1)",
+      "implementation, part 1 with the seed and part 2 with the seed + 1)",
       (kept == (plain_draw(fr, 7, ("m4gt",)) | plain_draw(fr, 8, P.DRAW_PARTS[1]))).all())
 m = P.match_by_length(fr.assign(n_bytes=fr["n_bytes"] % 40))
 cells = fr[m].assign(n=fr["n_bytes"] % 40).groupby(["dataset", "n", "label"]).size().unstack(fill_value=0)
@@ -163,7 +164,7 @@ for key in P.SOURCES:
 
 SHARED = prose(700)                                    # Human in HC3 and in MAGE: HC3 is first in the order
 # MAGE: more Human texts (label 1 in MAGE's own files) than AI texts in every window, so that the draw keeps every
-# AI text; the first 40 words of a Human text end no sentence
+# AI text. The first 40 words of a Human text end no sentence.
 mage_h = ([words(40) + " " + prose(R.randint(800, 4400)) for _ in range(300)]
           + [words(40) + " " + prose(R.randint(150, 650)) for _ in range(300)])
 rows = [(t, "1", R.choice(["cmv", "eli5"]) + "_human") for t in mage_h]
@@ -267,22 +268,22 @@ check("the columns of mage.csv and test.csv",
       and list(test.columns) == ["text_sha256", "dataset", "label", "n_bytes", "in_a", "text"],
       f"{len(mage)} MAGE and {len(test)} test texts")
 both = pd.concat([mage[["text_sha256", "n_bytes", "text"]], test[["text_sha256", "n_bytes", "text"]]])
-check("every text written with its digest and its size; every digest once; no text in both files; at most 4,999 bytes",
+check("every text written with its digest and its size, every digest once, no text in both files, at most 4,999 bytes",
       bool((both["text"].map(P.digest) == both["text_sha256"]).all())
       and bool((both["text"].map(P.n_bytes) == both["n_bytes"]).all()) and both["text_sha256"].is_unique
       and int(both["n_bytes"].max()) <= 4999)
 w = mage.assign(w=mage["n_bytes"] // 1000).groupby(["w", "label"]).size().unstack(fill_value=0)
 tr = mage[mage["in_training_set"] == 1].groupby(["n_bytes", "label"]).size().unstack(fill_value=0)
 ta = test[test["in_a"] == 1].groupby(["dataset", "n_bytes", "label"]).size().unstack(fill_value=0)
-check("mage.csv balanced in every window; the training set and test set (a) matched by length",
+check("mage.csv balanced in every window, and the training set and test set (a) matched by length",
       bool((w[0] == w[1]).all()) and len(tr) > 0 and bool((tr[0] == tr[1]).all()) and bool((ta[0] == ta[1]).all()))
 gone = {P.digest(t) for t in nothing_left + ten_words + continuation} | {P.digest(p) for p in pieces}
-check("mage.csv: the cut texts written cut; the dropped texts and the texts of the last check absent",
+check("mage.csv: the cut texts written cut, and the dropped texts and the texts of the last check absent",
       set(want_cut) <= set(mage["text_sha256"]) and not gone & set(mage["text_sha256"])
       and not (mage["text"].map(P.word_tokens).str.len() == 0).any())
 n_test = int((meta["dataset"].isin(P.TEST_KEYS)).sum())
-check("test.csv: the test texts left by the deduplication and the leave-out rule (no SCIgen text); HC3 keeps the text "
-      "shared with MAGE", len(test) < n_test and P.digest(SHARED) in set(test["text_sha256"])
+check("test.csv: the test texts left by the deduplication and the leave-out rule (no SCIgen text), and HC3 keeps the "
+      "text shared with MAGE", len(test) < n_test and P.digest(SHARED) in set(test["text_sha256"])
       and P.digest(SHARED) not in set(mage["text_sha256"]) and not test["text_sha256"].isin(
           set(meta.loc[P.is_scigen(meta), "text_sha256"])).any(), f"{len(test)} of {n_test}")
 stage = cnt.set_index(["dataset", "stage"])

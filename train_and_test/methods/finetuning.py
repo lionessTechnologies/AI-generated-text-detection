@@ -1,13 +1,13 @@
 """The shared fine-tuning and scoring of the three fine-tuned classifiers of the comparison: GPTTrace-1B (gpttrace.py),
 DeBERTa-v3-large (deberta.py) and the LoRA classifier of Falcon-7B (lora_classifier.py). Run them through their own
-files; this module holds their recipe, their presets and the code they share.
+files. This module holds their recipe, their presets and the code they share.
 
 Each detector is a pre-trained model with a new two-class head (class 0 = Human, class 1 = AI), fine-tuned once on
 the MAGE texts of the training data (one run, one seed, no search over settings) and then applied to any text. Its
 score is logit(AI) - logit(Human). This module writes scores only: the evaluation fits the threshold of a detector on
 the scores of the validation hold-out of its fine-tuning.
 
-Presets (base models on the Hugging Face Hub; revision: the commit of the files, "main" where none was recorded)
+Presets (base models on the Hugging Face Hub). The revision is the commit of the files, "main" where none was recorded.
 
     name              kind     base model                    revision   tokens   peak learning rate   epochs
     gpttrace-150m     encoder  jhu-clsp/ettin-encoder-150m   45d08642    2,048   5e-5                 1
@@ -22,71 +22,72 @@ low-rank adapters (LoRA): rank 16, alpha 32 and dropout 0.05 on the four linear 
 (query_key_value, dense, dense_h_to_4h, dense_4h_to_h).
 
 The recipe (every preset)
-  Texts       whole and unchanged; the tokens of a text with the special tokens of its tokenizer; a text longer than
-              the token limit keeps its first tokens and its closing special tokens.
-  Hold-out    the texts with role = validation: never given to the optimizer; they serve the evaluations, early
+  Texts       whole and unchanged. The model reads the tokens of a text with the special tokens of its tokenizer. A
+              text longer than the token limit keeps its first tokens and its closing special tokens.
+  Hold-out    the texts with role = validation: never given to the optimizer. They serve the evaluations, early
               stopping and, later, the threshold. In the paper: 14,654 of the 293,274 MAGE texts (7,327 per class),
               the texts that the rule holdout_mask draws (5% of every cell (label, tier = min(n_bytes // 1000, 4)), by
               numpy.random.default_rng([20261120, label, tier])) from the 293,818 balanced MAGE texts before the last
-              check of the data, which removed 272 pairs of texts, 38 of them held out; prepare_data.py writes the
-              column role. The other 278,620 texts are trained on. Without a column role, train draws the hold-out by
-              holdout_mask over the rows of the file.
+              check of the data, which removed 272 pairs of texts, 38 of them held out. The script prepare_data.py
+              writes the column role. The other 278,620 texts are trained on. Without a column role, train draws the
+              hold-out by holdout_mask over the rows of the file.
   Order       epoch e trains the other texts in the order numpy.random.default_rng([20261120, e]).permutation(n) of
               their places in the file, 64 texts per optimizer step (the last step of an epoch takes the rest).
   Loss        the cross-entropy of the two logits, summed over the texts of a step and divided by their number,
-              computed in micro-batches (the longest texts first) whose gradients add up; the limits of a micro-batch
+              computed in micro-batches (the longest texts first) whose gradients add up. The limits of a micro-batch
               (texts, padded tokens) bound the memory and do not change the step.
-  Optimizer   AdamW (betas 0.9 and 0.999, eps 1e-8, weight decay 0.01 on the weight matrices only); the norm of the
-              gradient clipped at 1.0.
+  Optimizer   AdamW (betas 0.9 and 0.999, eps 1e-8, weight decay 0.01 on the weight matrices only), with the norm of
+              the gradient clipped at 1.0.
   Schedule    a linear warm-up over the first 5% of the planned steps, then a cosine decay to 0 at the planned end
               (steps per epoch x epochs).
   Evaluation  8 per epoch (every ceil(steps per epoch / 8) steps, and at the last planned step) on every hold-out text:
               the validation loss (the mean cross-entropy), the accuracy at 0 and the AUROC.
-  Stopping    the weights of the lowest validation loss are kept; the training ends after 3 evaluations in a row
+  Stopping    the weights of the lowest validation loss are kept, and the training ends after 3 evaluations in a row
               without a lower one.
   Seed        20261120: the hold-out, the new head (and the adapters), the order of the texts and the dropout.
 
 Precision
-  encoder     every weight trained in float32: float32 weights and arithmetic, no autocast, no gradient scaler; the
+  encoder     every weight trained in float32: float32 weights and arithmetic, no autocast, no gradient scaler. The
               kept weights are written in float32. (--amp fp16 or bf16 runs float32 weights with autocast, and fp16
               with a gradient scaler: not the setting of the paper's scores.)
-  LoRA        every weight of Falcon-7B frozen in float16 (its published weights are bfloat16; --base-dtype bf16 keeps
-              that precision, --base-dtype fp32 needs 28 GB of GPU memory); the adapters and the head in float32,
-              trained with a gradient scaler, since the backward pass runs through the float16 base. An adapted layer
-              computes y = W x + (alpha / r) B A dropout(x) in float32 and rounds it once to the precision of W x;
-              A (r x in) is drawn as Kaiming uniform with a = sqrt(5), B (out x r) starts at zero, and A and B are
-              never merged into W. The head reads the hidden state of the last real token of a text (the batches are
-              padded on the right; the tokenizer of Falcon-7B has no padding token, so its end-of-text token pads and
-              is never read).
+  LoRA        every weight of Falcon-7B frozen in float16 (its published weights are bfloat16, and --base-dtype bf16
+              keeps that precision, while --base-dtype fp32 needs 28 GB of GPU memory). The adapters and the head are
+              in float32 and trained with a gradient scaler, since the backward pass runs through the float16 base. An
+              adapted layer computes y = W x + (alpha / r) B A dropout(x) in float32 and rounds it once to the
+              precision of W x. The matrix A (r x in) is drawn as Kaiming uniform with a = sqrt(5), B (out x r) starts
+              at zero, and A and B are never merged into W. The head reads the hidden state of the last real token of
+              a text (the batches are padded on the right, and the tokenizer of Falcon-7B has no padding token, so its
+              end-of-text token pads and is never read).
 
-Commands (from the folder train_and_test; the file of a method sets its preset)
+Commands (from the folder train_and_test). The file of a method sets its preset.
 
     python methods/gpttrace.py train --train TRAIN.csv --out DETECTOR
     python methods/gpttrace.py score --detector DETECTOR --texts TEXTS.csv --out SCORES.csv
 
 for example with TRAIN.csv = data/mage.csv (the 293,274 MAGE texts of prepare_data.py), DETECTOR =
-detectors/gpttrace-1b, TEXTS.csv = data/test.csv and SCORES.csv = out/gpttrace-1b_test.csv; deberta.py and
-lora_classifier.py in the same way (python methods/finetuning.py train --model PRESET does the same). train reads a CSV with the columns text, label (1 = AI, 0 = Human) and role
-(train or validation; another column with --role-column); other columns are ignored, and the order of the rows is the
-order of the recipe. It writes into the folder DETECTOR the kept model (an encoder: config.json, model.safetensors and
-the tokenizer; the LoRA classifier: adapters.safetensors, the adapters and the head, and the tokenizer; all weights in
-float32) and detector.json (the preset and its settings, the evaluations, the counts, the versions). While it runs,
-checkpoint.pt in that folder holds the state at the best evaluation so far (the weights, the optimizer, the gradient
-scaler, the random generators, the evaluations): train started again with the same arguments continues from it (the
-steps after that evaluation are done again, in the same order), and it is removed at the end. --stop-after-hours ends
-a run cleanly before a time limit (exit code 3). --base reads the plain model from a folder (or another name) instead
-of the preset's name on the Hub.
+detectors/gpttrace-1b, TEXTS.csv = data/test.csv and SCORES.csv = out/gpttrace-1b_test.csv. The files deberta.py and
+lora_classifier.py work in the same way (python methods/finetuning.py train --model PRESET does the same). train reads
+a CSV with the columns text, label (1 = AI, 0 = Human) and role (train or validation, read from another column with
+--role-column). Other columns are ignored, and the order of the rows is the order of the recipe. The command train
+writes into the folder DETECTOR the kept model, with all weights in float32, and detector.json (the preset and its
+settings, the evaluations, the counts, the versions). The kept model of an encoder is config.json, model.safetensors
+and the tokenizer, and that of the LoRA classifier is adapters.safetensors (the adapters and the head) and the
+tokenizer. While train runs, checkpoint.pt in that folder holds the state at the best evaluation so far (the weights,
+the optimizer, the gradient scaler, the random generators, the evaluations): train started again with the same
+arguments continues from it (the steps after that evaluation are done again, in the same order), and it is removed at
+the end. --stop-after-hours ends a run cleanly before a time limit (exit code 3). --base reads the plain model from a
+folder (or another name) instead of the preset's name on the Hub.
 
 score reads a CSV with the columns text_sha256 and text and writes text_sha256, score: one row per text, in the order
 of the input. Started again, it skips the texts whose rows are written (a last line cut by a killed run is removed
 first). The evaluation fits the threshold on the scores of the hold-out texts: --role validation with the training
 file as --texts scores those texts only.
 
-Hardware and time of the paper's runs: one Quadro RTX 6000 (24 GB) for an encoder, GPTTrace-1B 21.9 h (peak GPU
-memory 19.3 GB), DeBERTa-v3-large 9.6 h and GPTTrace-150M 3.2 h; the LoRA classifier 23.8 h on two RTX 6000 GPUs,
-every optimizer step split over the two (each took half of the 64 texts, and the gradients were summed; peak memory
-19.2 GB per GPU). This module runs one process on one GPU: the same optimizer steps up to the order of floating-point
-sums, in more hours for the LoRA classifier.
+Hardware and time of the paper's runs: one Quadro RTX 6000 (24 GB) for an encoder, GPTTrace-1B 21.9 h (peak GPU memory
+19.3 GB), DeBERTa-v3-large 9.6 h and GPTTrace-150M 3.2 h. The LoRA classifier took 23.8 h on two RTX 6000 GPUs, with
+every optimizer step split over the two (each took half of the 64 texts, and the gradients were summed). The peak
+memory was 19.2 GB per GPU. This module runs one process on one GPU: the same optimizer steps up to the order of
+floating-point sums, in more hours for the LoRA classifier.
 
 The paper's runs (278,620 texts trained on, 4,354 optimizer steps per epoch, an evaluation every 545 steps), at the
 best evaluation on the 14,654 hold-out texts:
@@ -120,8 +121,8 @@ RECIPE = {"batch": 64, "evals_per_epoch": 8, "patience": 3, "warmup": 0.05, "wei
           "adam_betas": (0.9, 0.999), "adam_eps": 1e-8, "seed": 20261120, "holdout": 0.05}
 LORA = {"r": 16, "alpha": 32.0, "dropout": 0.05,
         "targets": ("query_key_value", "dense", "dense_h_to_4h", "dense_4h_to_h")}
-# base: the plain pre-trained model on the Hugging Face Hub and its revision (None: the main branch); max_tokens: the
-# token limit of a text, special tokens included. A micro-batch of the training holds at most micro_texts texts and
+# base: the plain pre-trained model on the Hugging Face Hub and its revision (None: the main branch). The token limit
+# of a text is max_tokens, special tokens included. A micro-batch of the training holds at most micro_texts texts and
 # micro_tokens padded tokens, a batch of the scoring at most score_texts texts and score_tokens padded tokens: the
 # sizes of the paper's runs on a GPU of 24 GB, which bound the memory and do not change the recipe.
 PRESETS = {
@@ -195,7 +196,7 @@ def epoch_order(n: int, seed: int, epoch: int) -> np.ndarray:
 
 def length_batches(lengths, max_texts: int, max_tokens: int) -> list:
     """The positions 0 .. n-1 in batches, the longest texts first: a batch holds at most max_texts texts and at most
-    max_tokens padded tokens (its number of texts times its longest text); a longer text is a batch of its own."""
+    max_tokens padded tokens (its number of texts times its longest text), and a longer text is a batch of its own."""
     lengths = np.asarray(lengths, dtype=np.int64)
     order = np.argsort(-lengths, kind="stable")
     out, i = [], 0
@@ -222,8 +223,8 @@ def accuracy_at_zero(score, is_ai) -> float:
 
 
 def auroc(is_ai, score) -> float:
-    """The area under the ROC curve of a score (higher = AI): the rank statistic, tied scores sharing their mean rank;
-    NaN without texts of both labels."""
+    """The area under the ROC curve of a score (higher = AI): the rank statistic, tied scores sharing their mean rank.
+    The area is NaN without texts of both labels."""
     y = np.asarray(is_ai).astype(int)
     s = np.asarray(score, dtype=float)
     n_ai = int(np.sum(y == 1))
@@ -245,7 +246,7 @@ def token_stats(full, max_tokens: int) -> dict:
 
 
 class EarlyStopping:
-    """Early stopping on the validation loss: update returns True for a new lowest loss (strictly lower); stop is
+    """Early stopping on the validation loss: update returns True for a new lowest loss (strictly lower), and stop is
     True after ``patience`` evaluations in a row without one."""
 
     def __init__(self, patience: int):
@@ -340,7 +341,8 @@ def _out_of_memory(error: BaseException) -> bool:
 
 
 def _from_pretrained(cls, source: str, dtype, revision=None, **kw):
-    """cls.from_pretrained with the precision argument of the installed Transformers (dtype; torch_dtype before 5)."""
+    """cls.from_pretrained with the precision argument of the installed Transformers (dtype, or torch_dtype before
+    version 5)."""
     import transformers
 
     if revision:
@@ -362,7 +364,7 @@ def lora_linear_class():
         """A frozen linear layer W (in its own precision) and two trained float32 matrices A (r x in, drawn as
         Kaiming uniform with a = sqrt(5)) and B (out x r, zero at the start):
             y = W x + (alpha / r) B A dropout(x),
-        A and B never merged into W; the sum is formed in float32 and rounded once to the precision of W x."""
+        A and B never merged into W. The sum is formed in float32 and rounded once to the precision of W x."""
 
         def __init__(self, base, r: int, alpha: float, dropout: float):
             super().__init__()
@@ -396,8 +398,8 @@ def is_trainable_name(name: str) -> bool:
 
 
 def add_lora(model, lora: dict, seed: int) -> list:
-    """Every weight of the model frozen; the head 'score' in float32, drawn again with the seed (normal with the
-    model's initializer range, a bias zero); every linear layer of the body named in lora["targets"] wrapped by
+    """Every weight of the model is frozen. The head 'score' is in float32, drawn again with the seed (normal with the
+    model's initializer range, a bias zero). Every linear layer of the body named in lora["targets"] is wrapped by
     LoRALinear (the A matrices drawn after the head, in the order of the layers). Returns the adapted layers."""
     torch = _torch()
     LoRALinear = lora_linear_class()
@@ -440,8 +442,8 @@ def load_tokenizer(source: str, kind: str, revision=None):
 
 def load_base(cfg: dict, source: str, revision=None, seed: int = RECIPE["seed"], base_dtype=None, pad_id=None):
     """(model, facts): the plain pre-trained model of a preset with a new two-class head drawn with the seed. An
-    encoder in float32; a LoRA classifier with every weight of its base frozen in base_dtype and the adapters and the
-    head in float32. A model that holds a trained two-class head already is refused."""
+    encoder is in float32, while a LoRA classifier has every weight of its base frozen in base_dtype and the adapters
+    and the head in float32. A model that holds a trained two-class head already is refused."""
     torch = _torch()
     from transformers import AutoModelForSequenceClassification
 
@@ -458,7 +460,7 @@ def load_base(cfg: dict, source: str, revision=None, seed: int = RECIPE["seed"],
         raise ValueError(f"{source}: no two-class output layer was found in its sequence classifier")
     if any(f"{n}.weight" not in missing for n in heads):
         raise ValueError(f"{source} is not a plain pre-trained model: it holds a trained classification head "
-                         f"({', '.join(heads)}); the detectors start from the plain checkpoint")
+                         f"({', '.join(heads)}), while the detectors start from the plain checkpoint")
     facts = {"commit": getattr(model.config, "_commit_hash", None), "head": heads}
     if kind == "encoder":
         model = model.float()
@@ -476,8 +478,8 @@ def load_base(cfg: dict, source: str, revision=None, seed: int = RECIPE["seed"],
 
 class Detector:
     """A two-class model on a device with its tokenizer: the tokens of texts, logits, scores, and the optimizer step
-    of the training. kind 'encoder': the model's own head; kind 'lora': the head 'score' on the hidden state of the
-    last real token of a text."""
+    of the training. With kind 'encoder' the logits come from the model's own head, and with kind 'lora' from the head
+    'score' on the hidden state of the last real token of a text."""
 
     def __init__(self, model, tokenizer, kind: str, max_tokens: int, device=None, amp: str = "off", base_dtype=None,
                  micro_texts: int = 4, micro_tokens: int = 4096, score_texts: int = 128, score_tokens: int = 16384):
@@ -507,9 +509,9 @@ class Detector:
 
     @classmethod
     def load(cls, folder, device=None, amp: str = "off", base=None, score_texts=None, score_tokens=None) -> "Detector":
-        """A detector from the folder written by train: an encoder from its own files; the LoRA classifier from the
-        base model that its training read (or ``base``: a folder or another name) with the adapters and the head of
-        the folder."""
+        """A detector from the folder written by train: an encoder from its own files, and the LoRA classifier from
+        the base model that its training read (or ``base``: a folder or another name) with the adapters and the head
+        of the folder."""
         torch = _torch()
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -539,8 +541,8 @@ class Detector:
 
     # -- texts to tokens and scores
     def tokens(self, texts) -> tuple:
-        """(the token ids of every text with the special tokens, cut at max_tokens; the number of tokens of every text
-        before the cut). A cut text keeps its first tokens and its closing special tokens."""
+        """Returns the token ids of every text (with the special tokens, cut at max_tokens) and the number of tokens
+        of every text before the cut. A cut text keeps its first tokens and its closing special tokens."""
         room = self.max_tokens - len(self.prefix) - len(self.suffix)
         out, full = [], []
         for start in range(0, len(texts), 1000):
@@ -623,7 +625,7 @@ class Detector:
             self.model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     def make_optimizer(self, lr: float, weight_decay: float, betas, eps: float) -> None:
-        """AdamW on the trained weights, with weight decay on the matrices (2 or more dimensions) only; a gradient
+        """AdamW on the trained weights, with weight decay on the matrices (2 or more dimensions) only, and a gradient
         scaler where the arithmetic is float16 (fp16 autocast, or the float16 base of a LoRA classifier)."""
         torch = self.torch
         named = [(n, p) for n, p in self.model.named_parameters() if p.requires_grad]
@@ -702,8 +704,8 @@ class Detector:
 
     # -- the weights of a detector
     def trainable_state(self) -> dict:
-        """The weights that a checkpoint and the output hold: every weight of an encoder; the adapters and the head of
-        a LoRA classifier."""
+        """The weights that a checkpoint and the output hold: every weight of an encoder, or the adapters and the head
+        of a LoRA classifier."""
         if self.kind == "encoder":
             return self.model.state_dict()
         return {n: p for n, p in self.model.named_parameters() if is_trainable_name(n)}
@@ -726,8 +728,8 @@ class Detector:
                 p.copy_(state[name].to(device=p.device, dtype=torch.float32))
 
     def save(self, folder) -> None:
-        """The files of the detector in ``folder``: an encoder's configuration and weights; the adapters and the head
-        of a LoRA classifier (adapters.safetensors); the tokenizer. Every weight in float32."""
+        """The files of the detector in ``folder``: an encoder's configuration and weights, or the adapters and the
+        head of a LoRA classifier (adapters.safetensors), in both cases with the tokenizer. Every weight in float32."""
         folder = Path(folder)
         if self.kind == "encoder":
             self.model.config.id2label, self.model.config.label2id = {0: "Human", 1: "AI"}, {"Human": 0, "AI": 1}
@@ -749,8 +751,8 @@ def _write_json(path: Path, obj) -> None:
 
 def _write_checkpoint(path: Path, det: Detector, weights: dict, meta: dict) -> None:
     """The state at the best evaluation: its weights (float32, on the CPU), the optimizer, the gradient scaler, the
-    random generators and ``meta``; written under a temporary name and renamed, so that a file under its final name
-    is whole."""
+    random generators and ``meta``. The state is written under a temporary name and renamed, so that a file under its
+    final name is whole."""
     torch = det.torch
     payload = dict(meta, weights=weights, optimizer=det.opt.state_dict(),
                    scaler=det.scaler.state_dict() if det.scaler is not None else None,
@@ -768,7 +770,7 @@ def train_detector(name: str, train_csv, out_dir, base=None, device=None, amp: s
                    role_column: str = "role", micro_texts=None, micro_tokens=None, score_texts=None,
                    score_tokens=None, stop_after_hours=None, stop_after_steps=None, log_every: int = 100) -> dict:
     """Fine-tunes the detector ``name`` (a key of PRESETS) on the texts of train_csv and writes it into out_dir.
-    Returns the record of detector.json; or {"stopped": True, ...} when the run ended before the end of the training
+    Returns the record of detector.json, or {"stopped": True, ...} when the run ended before the end of the training
     (stop_after_hours, stop_after_steps): a call with the same arguments continues from the checkpoint."""
     torch = _torch()
     import transformers
@@ -779,7 +781,7 @@ def train_detector(name: str, train_csv, out_dir, base=None, device=None, amp: s
     if kind == "lora":
         base_dtype = base_dtype or cfg.get("base_dtype", "fp16")
         if amp != "off":
-            raise ValueError("--amp is for the encoders; the LoRA classifier has the precision of --base-dtype")
+            raise ValueError("--amp is for the encoders, while the LoRA classifier has the precision of --base-dtype")
     else:
         base_dtype = None
     for key, value in (("micro_texts", micro_texts), ("micro_tokens", micro_tokens), ("score_texts", score_texts),
@@ -824,12 +826,12 @@ def train_detector(name: str, train_csv, out_dir, base=None, device=None, amp: s
     det.make_optimizer(cfg["lr"], cfg["weight_decay"], cfg["adam_betas"], cfg["adam_eps"])
     steps = plan(len(train_rows), cfg["epochs"], cfg["batch"], cfg["evals_per_epoch"], cfg["warmup"])
     spe, total, every = steps["steps_per_epoch"], steps["total_steps"], steps["eval_every"]
-    say(f"{name}: {len(train_rows):,} training and {len(val_rows):,} hold-out texts ({data['rule']}); base {source}"
-        + (f" (revision {revision})" if revision else "") + f"; {facts['trainable']:,} of {facts['parameters']:,} "
-        f"weights trained; precision {det.precision}; device {det.device}")
-    say(f"tokens of the training texts: the longest {stats['train']['longest']:,} (special tokens included); "
+    say(f"{name}: {len(train_rows):,} training and {len(val_rows):,} hold-out texts ({data['rule']}), base {source}"
+        + (f" (revision {revision})" if revision else "") + f", {facts['trainable']:,} of {facts['parameters']:,} "
+        f"weights trained (precision {det.precision}), device {det.device}")
+    say(f"tokens of the training texts: the longest {stats['train']['longest']:,} (special tokens included), "
         f"{stats['train']['cut']:,} texts cut at {cfg['max_tokens']:,} tokens ({stats['train']['dropped']:,} tokens "
-        f"dropped); hold-out: {stats['holdout']['cut']:,} texts cut")
+        f"dropped). Hold-out: {stats['holdout']['cut']:,} texts cut")
     stopper = EarlyStopping(cfg["patience"])
     step, history, best, best_state, skipped, seconds_before = 0, [], None, None, 0, 0.0
     if ckpt is not None:            # the state at the best evaluation of an earlier run
@@ -846,10 +848,10 @@ def train_detector(name: str, train_csv, out_dir, base=None, device=None, amp: s
         seconds_before, best_state = float(ckpt["seconds"]), ckpt["weights"]
         del ckpt
         say(f"continued from the checkpoint of step {step:,} (the best evaluation so far, validation loss "
-            f"{best['val_loss']:.4f}); the steps after it are done again")
-    say(f"plan: {spe:,} optimizer steps of {cfg['batch']} texts per epoch, {cfg['epochs']} epoch(s), {total:,} steps; "
-        f"warm-up {steps['warmup_steps']:,} steps, then cosine decay from the peak learning rate {cfg['lr']:g}; an "
-        f"evaluation every {every:,} steps; early stopping after {cfg['patience']} evaluations without a lower "
+            f"{best['val_loss']:.4f}), and the steps after it are done again")
+    say(f"plan: {spe:,} optimizer steps of {cfg['batch']} texts per epoch, {cfg['epochs']} epoch(s), {total:,} steps. "
+        f"Warm-up {steps['warmup_steps']:,} steps, then cosine decay from the peak learning rate {cfg['lr']:g}. An "
+        f"evaluation every {every:,} steps, and early stopping after {cfg['patience']} evaluations without a lower "
         "validation loss")
 
     order_epoch, order = -1, None
@@ -908,15 +910,15 @@ def train_detector(name: str, train_csv, out_dir, base=None, device=None, amp: s
 
     seconds = seconds_before + time.time() - t_start
     if stopped:
-        say(f"stopped at step {step:,} of {total:,} after {seconds / 3600:.2f} h; "
-            + (f"the checkpoint holds the evaluation at step {best['step']:,}: start the same command again to "
-               "continue from it" if best is not None else "no evaluation yet, so a new run starts from the beginning"))
+        say(f"stopped at step {step:,} of {total:,} after {seconds / 3600:.2f} h. "
+            + (f"The checkpoint holds the evaluation at step {best['step']:,}: start the same command again to "
+               "continue from it" if best is not None else "No evaluation yet, so a new run starts from the beginning"))
         return {"stopped": True, "step": step, "checkpoint_step": None if best is None else best["step"]}
     det.load_trainable(best_state)                          # the kept weights: those of the best evaluation
     det.save(out)
     record = {"name": name, "kind": kind, "base_model": cfg["base"], "revision": cfg["revision"],
               "loaded_from": source, "base_commit": facts["commit"], "max_tokens": cfg["max_tokens"],
-              "score": "logit(AI) - logit(Human); class 1 = AI, class 0 = Human", "precision": det.precision,
+              "score": "logit(AI) - logit(Human), with class 1 = AI and class 0 = Human", "precision": det.precision,
               "amp": amp, "base_dtype": base_dtype, "lora": cfg.get("lora"),
               "weights": "the weights of the best evaluation, float32",
               "settings": {k: cfg[k] for k in sorted(cfg)}, "settings_digest": digest, "texts_digest": data["digest"],
@@ -931,13 +933,13 @@ def train_detector(name: str, train_csv, out_dir, base=None, device=None, amp: s
     _write_json(out / RECORD, record)
     (out / CHECKPOINT).unlink(missing_ok=True)
     say(f"{out}: the weights of the evaluation at step {best['step']:,} of {total:,} (validation loss "
-        f"{best['val_loss']:.4f}, accuracy at 0 {100 * best['val_accuracy']:.2f}%); {seconds / 3600:.2f} h")
+        f"{best['val_loss']:.4f}, accuracy at 0 {100 * best['val_accuracy']:.2f}%), {seconds / 3600:.2f} h")
     return record
 
 
 # ---------------------------------------------------------------- the command score
 def rows_done(path: Path) -> set:
-    """The text_sha256 of the rows of a score file; a last line without its end (a killed run) is cut off first."""
+    """The text_sha256 of the rows of a score file. A last line without its end (a killed run) is cut off first."""
     if not path.is_file():
         return set()
     data = path.read_bytes()
@@ -952,8 +954,8 @@ def rows_done(path: Path) -> set:
 
 def score_file(detector_dir, texts_csv, out_csv, device=None, amp: str = "off", base=None, chunk: int = SCORE_CHUNK,
                score_texts=None, score_tokens=None, role=None, role_column: str = "role") -> tuple:
-    """Scores the texts of texts_csv that out_csv does not hold yet and appends their rows (text_sha256, score);
-    with ``role``, only the rows whose column ``role_column`` has that value (validation: the hold-out of the
+    """Scores the texts of texts_csv that out_csv does not hold yet and appends their rows (text_sha256, score). With
+    ``role``, only the rows whose column ``role_column`` has that value are scored (validation: the hold-out of the
     training file). Returns (the texts scored now, the rows that were there)."""
     import pandas as pd
 
@@ -974,8 +976,8 @@ def score_file(detector_dir, texts_csv, out_csv, device=None, amp: str = "off", 
                 continue
             if det is None:
                 det = Detector.load(detector_dir, device, amp, base, score_texts, score_tokens)
-                say(f"{detector_dir}: {det.kind}, precision {det.precision}, device {det.device}; {before:,} rows "
-                    f"in {out} already")
+                say(f"{detector_dir}: {det.kind}, precision {det.precision}, device {det.device}, with {before:,} "
+                    f"rows in {out} already")
             d = det.score(part["text"].tolist())
             if not np.isfinite(d).all():
                 raise RuntimeError(f"a score is not finite ({det.precision})")
@@ -990,8 +992,8 @@ def score_file(detector_dir, texts_csv, out_csv, device=None, amp: str = "off", 
 
 # ---------------------------------------------------------------- the command line
 def method_main(preset: str, argv=None, prog: str | None = None) -> int:
-    """The command line of the file of one method: train fine-tunes ``preset``; score reads the preset from the folder
-    of the detector."""
+    """The command line of the file of one method: train fine-tunes ``preset``, and score reads the preset from the
+    folder of the detector."""
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--model" in argv:
         raise SystemExit("the file of a method sets its preset: leave out --model")
@@ -1013,9 +1015,9 @@ def main(argv=None, prog: str | None = None, preset: str | None = None) -> int:
     tr.add_argument("--micro-texts", type=int, default=None, help="at most this many texts in a micro-batch")
     tr.add_argument("--micro-tokens", type=int, default=None, help="at most this many padded tokens in a micro-batch")
     tr.add_argument("--stop-after-hours", type=float, default=None,
-                    help="end the run cleanly after this many hours (exit code 3); started again, it continues")
+                    help="end the run cleanly after this many hours (exit code 3), and a run started again continues")
     tr.add_argument("--stop-after-steps", type=int, default=None,
-                    help="end the run after this many optimizer steps (exit code 3); started again, it continues")
+                    help="end the run after this many optimizer steps (exit code 3), and a run started again continues")
     sc = sub.add_parser("score", help="score texts with a trained detector")
     sc.add_argument("--detector", required=True, help="the folder written by train")
     sc.add_argument("--texts", required=True, help="a CSV with the columns text_sha256 and text")
@@ -1039,7 +1041,7 @@ def main(argv=None, prog: str | None = None, preset: str | None = None) -> int:
         return EXIT_STOPPED if r.get("stopped") else 0
     n, before = score_file(args.detector, args.texts, args.out, args.device, args.amp, args.base, args.chunk,
                            args.score_texts, args.score_tokens, args.role)
-    say(f"{n:,} texts scored; {before:,} rows were there already")
+    say(f"{n:,} texts scored, and {before:,} rows were there already")
     return 0
 
 
